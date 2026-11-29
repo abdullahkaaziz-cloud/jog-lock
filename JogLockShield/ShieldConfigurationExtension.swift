@@ -2,7 +2,7 @@
 //  ShieldConfigurationExtension.swift
 //  JogLockShield
 //
-//  What you see when you open a locked app: track red, Jog Lock's mark,
+//  What you see when you open a locked app: track red, the app's mark,
 //  "TikTok is 1.8 km away", a line that changes each minute, and the
 //  banked minutes if there are any. Run-only apps get warm paper instead.
 //  Only this extension gets the app's name; Jog Lock never sees it. It
@@ -72,7 +72,8 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     private static let paper = UIColor(red: 0.929, green: 0.906, blue: 0.859, alpha: 1)     // #EDE7DB
     private static let ink = UIColor(red: 0.09, green: 0.078, blue: 0.059, alpha: 1)        // JL.ink
 
-    /// Jog Lock's mark: a running track with a padlock in the infield.
+    /// The app's mark, as on its icon: a running track with the run drawn
+    /// round it from the start line, and the runner's dot at its head.
     private static func mark(color: UIColor) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 96, height: 64)).image { _ in
             color.setStroke()
@@ -83,16 +84,18 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             let inner = UIBezierPath(roundedRect: CGRect(x: 14, y: 14, width: 68, height: 36), cornerRadius: 18)
             inner.lineWidth = 2
             inner.stroke()
-            color.setFill()
-            UIBezierPath(roundedRect: CGRect(x: 39, y: 30, width: 18, height: 14), cornerRadius: 3).fill()
             color.setStroke()
-            let shackle = UIBezierPath()
-            shackle.move(to: CGPoint(x: 42, y: 30))
-            shackle.addLine(to: CGPoint(x: 42, y: 26))
-            shackle.addArc(withCenter: CGPoint(x: 48, y: 26), radius: 6, startAngle: .pi, endAngle: 0, clockwise: true)
-            shackle.addLine(to: CGPoint(x: 54, y: 30))
-            shackle.lineWidth = 3
-            shackle.stroke()
+            let run = UIBezierPath()
+            run.move(to: CGPoint(x: 48, y: 8.5))
+            run.addLine(to: CGPoint(x: 64, y: 8.5))
+            run.addArc(withCenter: CGPoint(x: 64, y: 32), radius: 23.5, startAngle: -.pi / 2, endAngle: .pi / 2,
+                       clockwise: true)
+            run.addLine(to: CGPoint(x: 36, y: 55.5))
+            run.lineWidth = 6
+            run.lineCapStyle = .round
+            run.stroke()
+            color.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 29, y: 49, width: 13, height: 13)).fill()
         }
     }
 }
