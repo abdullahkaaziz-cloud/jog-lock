@@ -381,10 +381,12 @@ struct RunDetailView: View {
             }
             Spacer()
             Menu {
-                Button {
-                    comparing = true
-                } label: {
-                    Label("Compare and notes", systemImage: "ruler")
+                if TestingTools.isOn {
+                    Button {
+                        comparing = true
+                    } label: {
+                        Label("Compare and notes", systemImage: "ruler")
+                    }
                 }
                 Button(role: .destructive) {
                     confirmDelete = true
@@ -437,32 +439,39 @@ struct RunDetailView: View {
                 splitsCard(splits)
             }
             counted
-            JLList {
-                Button {
-                    comparing = true
-                } label: {
-                    JLListRow(title: "Strava said", detail: stravaText, chevron: true)
-                }
-                .buttonStyle(.plain)
-                if let shoe = shoes.rack.shoes.first(where: { $0.runs[run.id] != nil }) {
-                    NavigationLink {
-                        ShoesView()
-                    } label: {
-                        JLListRow(title: "Shoes", detail: shoe.name, chevron: true)
+            let shoe = shoes.rack.shoes.first(where: { $0.runs[run.id] != nil })
+            if TestingTools.isOn || shoe != nil {
+                JLList {
+                    if TestingTools.isOn {
+                        Button {
+                            comparing = true
+                        } label: {
+                            JLListRow(title: "Strava said", detail: stravaText, chevron: true)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    if let shoe {
+                        NavigationLink {
+                            ShoesView()
+                        } label: {
+                            JLListRow(title: "Shoes", detail: shoe.name, chevron: true, isLast: !TestingTools.isOn)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if TestingTools.isOn {
+                        Button {
+                            comparing = true
+                        } label: {
+                            Text(run.note ?? "Notes: route, where the phone was…")
+                                .font(.subheadline)
+                                .foregroundStyle(run.note == nil ? JL.ink2 : JL.ink)
+                                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                                .padding(.horizontal, 16)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                Button {
-                    comparing = true
-                } label: {
-                    Text(run.note ?? "Notes: route, where the phone was…")
-                        .font(.subheadline)
-                        .foregroundStyle(run.note == nil ? JL.ink2 : JL.ink)
-                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
             }
             HStack(spacing: 10) {
                 Button("Share card") {
@@ -471,14 +480,18 @@ struct RunDetailView: View {
                 .buttonStyle(.jlInk)
                 ReelButton(run: run)
             }
-            details
+            if TestingTools.isOn {
+                details
+            }
             HStack(spacing: 10) {
-                ShareLink(items: files) {
-                    Text("Export run files")
-                        .frame(maxWidth: .infinity)
+                if TestingTools.isOn {
+                    ShareLink(items: files) {
+                        Text("Export run files")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(JLSmallButtonStyle())
+                    .disabled(files.isEmpty)
                 }
-                .buttonStyle(JLSmallButtonStyle())
-                .disabled(files.isEmpty)
                 Button("Delete run") {
                     confirmDelete = true
                 }

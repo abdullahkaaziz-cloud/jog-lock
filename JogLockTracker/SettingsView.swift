@@ -115,20 +115,23 @@ struct SettingsView: View {
                         NavigationLink {
                             PrivacyView()
                         } label: {
-                            JLListRow(title: "Privacy", detail: "Runs stay on this phone", chevron: true)
+                            JLListRow(title: "Privacy", detail: "Runs stay on this phone", chevron: true,
+                                      isLast: !TestingTools.isOn)
                         }
                         .buttonStyle(.plain)
-                        NavigationLink {
-                            StravaTestView()
-                        } label: {
-                            JLListRow(title: "Test a run against Strava", chevron: true, isLast: true)
+                        if TestingTools.isOn {
+                            NavigationLink {
+                                StravaTestView()
+                            } label: {
+                                JLListRow(title: "Test a run against Strava", chevron: true, isLast: true)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                     Text("Diagnostics show what the lock did and when, never which apps you chose or where you ran.")
                         .font(.footnote)
                         .foregroundStyle(JL.ink2)
-                    Text("Jog Lock \(RunTracker.appVersion)")
+                    Text("Jog for It \(RunTracker.appVersion)")
                         .font(.footnote)
                         .foregroundStyle(JL.ink2)
                         .frame(maxWidth: .infinity)
@@ -197,7 +200,7 @@ struct UnbreakableSteps: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("1. Ask someone you trust to set a Screen Time passcode: Settings → Screen Time → Lock Screen Time Settings. Only they should know it.")
-            Text("2. Check it: Settings → Screen Time → Apps with Screen Time Access → turn off Jog Lock. It should ask for their code. Tap Cancel.")
+            Text("2. Check it: Settings → Screen Time → Apps with Screen Time Access → turn off Jog for It. It should ask for their code. Tap Cancel.")
             Text("If your own Face ID or passcode works instead, it isn't locked down.")
         }
     }
@@ -208,7 +211,7 @@ struct UnbreakableView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Otherwise anyone with your Face ID can turn off Jog Lock's Screen Time access in Settings, and the lock with it.")
+                Text("Otherwise anyone with your Face ID can turn off Jog for It's Screen Time access in Settings, and the lock with it.")
                     .font(.subheadline)
                     .foregroundStyle(JL.ink2)
                 UnbreakableSteps()
@@ -230,8 +233,8 @@ struct PrivacyView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Your runs, routes and steps stay on this iPhone. There's no Jog Lock server to send them to.")
-                Text("Screen Time locks the apps you pick. iOS draws their names and icons; Jog Lock never learns which apps they are.")
+                Text("Your runs, routes and steps stay on this iPhone. There's no Jog for It server to send them to.")
+                Text("Screen Time locks the apps you pick. iOS draws their names and icons; Jog for It never learns which apps they are.")
                 Text("A lock buddy sees your first name and today's distance, through your iCloud. Nothing else.")
                 Text("Diagnostics, when you share them, say what the lock did and when, never which apps or where you ran.")
             }
