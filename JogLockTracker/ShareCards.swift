@@ -124,7 +124,7 @@ struct RunCardView: View {
     private var receiptCard: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("JOG LOCK")
+                Text("JOG FOR IT")
                 Spacer()
                 Text(content.started.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).uppercased())
             }
@@ -186,7 +186,7 @@ struct RunCardView: View {
     // MARK: - Shared pieces
 
     private var brand: some View {
-        Text("JOG LOCK")
+        Text("JOG FOR IT")
             .font(.jlHeading(14))
             .tracking(4)
             .foregroundStyle(JL.ink)
@@ -240,7 +240,7 @@ struct NiceTryCardView: View {
 
     var body: some View {
         VStack(spacing: 22) {
-            Text("JOG LOCK")
+            Text("JOG FOR IT")
                 .font(.jlHeading(14))
                 .tracking(4)
                 .padding(.top, 30)
@@ -458,7 +458,7 @@ struct ShareRunView: View {
                     .buttonStyle(.jlOutline)
                     .fixedSize(horizontal: true, vertical: false)
                 if let image {
-                    ShareLink(item: image, preview: SharePreview("My Jog Lock run", image: image)) {
+                    ShareLink(item: image, preview: SharePreview("My Jog for It run", image: image)) {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(.jlPrimary)
@@ -482,7 +482,7 @@ struct ShareRunView: View {
         guard let image = ShareCards.renderUIImage(card) else { return }
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
-                Task { @MainActor in saved = "Jog Lock can't add to Photos. Allow it in Settings → Jog Lock → Photos." }
+                Task { @MainActor in saved = "Jog for It can't add to Photos. Allow it in Settings → Jog for It → Photos." }
                 return
             }
             PHPhotoLibrary.shared().performChanges {

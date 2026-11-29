@@ -211,7 +211,7 @@ final class RunTracker: NSObject, ObservableObject {
         if newMode == .outdoor {
             guard await ensureLocationAuthorization() else {
                 status = .idle
-                warning = "Location access is off. Allow it in Settings > Privacy & Security > Location Services > Jog Lock."
+                warning = "Location access is off. Allow it in Settings > Privacy & Security > Location Services > Jog for It."
                 return
             }
             guard status == .requestingPermission else { return } // stopped while asking
@@ -220,7 +220,7 @@ final class RunTracker: NSObject, ObservableObject {
                 try? await manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "RunDistance")
             }
             if manager.accuracyAuthorization == .reducedAccuracy {
-                warning = "Precise Location is off, so distances will be wrong. Turn it on in Settings > Jog Lock > Location."
+                warning = "Precise Location is off, so distances will be wrong. Turn it on in Settings > Jog for It > Location."
             }
         }
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
@@ -432,7 +432,7 @@ final class RunTracker: NSObject, ObservableObject {
     private func noteDiagnostics(_ update: CLLocationUpdate) {
         var message: String?
         if update.authorizationDenied || update.authorizationDeniedGlobally {
-            message = "Location access is off for Jog Lock."
+            message = "Location access is off for Jog for It."
         } else if update.insufficientlyInUse {
             message = "iOS paused location for this app. Open it to carry on."
         } else if update.locationUnavailable {

@@ -290,7 +290,7 @@ final class AppLock: ObservableObject {
             do {
                 try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
             } catch {
-                problem = "Jog Lock needs Screen Time access to lock apps. \(error.localizedDescription)"
+                problem = "Jog for It needs Screen Time access to lock apps. \(error.localizedDescription)"
             }
             authorization = AuthorizationCenter.shared.authorizationStatus
         }

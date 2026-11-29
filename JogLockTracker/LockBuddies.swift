@@ -109,7 +109,7 @@ final class LockBuddies: ObservableObject {
             let privateDatabase = container.privateCloudDatabase
             _ = try await privateDatabase.modifyRecordZones(saving: [zone], deleting: [])
             let zoneShare = CKShare(recordZoneID: zone.zoneID)
-            zoneShare[CKShare.SystemFieldKey.title] = "Jog Lock buddies" as CKRecordValue
+            zoneShare[CKShare.SystemFieldKey.title] = "Jog for It buddies" as CKRecordValue
             zoneShare.publicPermission = .readWrite
             let team = CKRecord(recordType: Self.teamType,
                                 recordID: CKRecord.ID(recordName: Self.teamName, zoneID: zone.zoneID))

@@ -250,7 +250,7 @@ struct TodayView: View {
         }
         .frame(height: 230)
         startRow
-        Text("This happens if Jog Lock's access is turned off in Settings → Screen Time. Ask someone you trust to lock it with a Screen Time passcode so it can't happen in a weak moment.")
+        Text("This happens if Jog for It's access is turned off in Settings → Screen Time. Ask someone you trust to lock it with a Screen Time passcode so it can't happen in a weak moment.")
             .font(.footnote)
             .foregroundStyle(JL.ink2)
             .multilineTextAlignment(.center)
@@ -463,7 +463,7 @@ struct TodayView: View {
 
     private var strideText: String {
         guard let model = tracker.strideModel else {
-            return "Distance comes from the iPhone's own step estimate until you've done an outdoor run with Jog Lock. Then it uses your own stride."
+            return "Distance comes from the iPhone's own step estimate until you've done an outdoor run with Jog for It. Then it uses your own stride."
         }
         let typical = (model.minCadence + model.maxCadence) / 2
         let length = model.stepLength(cadence: typical)

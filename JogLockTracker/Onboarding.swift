@@ -124,7 +124,7 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("JOG LOCK")
+            Text("JOG FOR IT")
                 .font(.jlHeading(16))
                 .tracking(5)
                 .frame(maxWidth: .infinity)

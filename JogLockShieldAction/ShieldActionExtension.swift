@@ -36,7 +36,7 @@ final class ShieldActionExtension: ShieldActionDelegate {
             return
         }
         if #available(iOS 26.5, *) {
-            Self.record("run-now", blocked: blocked, note: "opens Jog Lock")
+            Self.record("run-now", blocked: blocked, note: "opens Jog for It")
             completionHandler(.openParentalControlsApp)
             return
         }

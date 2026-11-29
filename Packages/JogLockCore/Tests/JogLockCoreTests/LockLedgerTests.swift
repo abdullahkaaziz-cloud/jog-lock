@@ -462,6 +462,6 @@ struct LockLedgerTests {
         #expect(ShieldText.subtitle(ledger, at: start) == ShieldText.lines[0])
         ledger.credit(run: "a", countedMeters: 3_000, rules: rules, at: Self.time(hour: 8))
         #expect(ShieldText.subtitle(ledger, at: start)
-            == ShieldText.lines[0] + "\n\nOr use your 15 banked minutes in Jog Lock.")
+            == ShieldText.lines[0] + "\n\nOr use your 15 banked minutes in Jog for It.")
     }
 }

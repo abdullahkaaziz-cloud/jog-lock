@@ -97,7 +97,7 @@ struct WrappedView: View {
                 }
             }
             if let image {
-                ShareLink(item: image, preview: SharePreview("My month on Jog Lock", image: image)) {
+                ShareLink(item: image, preview: SharePreview("My month on Jog for It", image: image)) {
                     Label("Share my month", systemImage: "square.and.arrow.up")
                 }
                 .buttonStyle(.jlPrimary)
@@ -264,7 +264,7 @@ struct WrappedCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("JOG LOCK")
+            Text("JOG FOR IT")
                 .font(.jlHeading(14))
                 .tracking(4)
             Text("\(wrap.title.uppercased()), WRAPPED")

@@ -158,7 +158,7 @@ struct LockScreenRunView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("JOG LOCK")
+                Text("JOG FOR IT")
                     .font(.jlHeading(12))
                     .tracking(2)
                 if state.endedAt != nil {

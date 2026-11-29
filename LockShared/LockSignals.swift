@@ -89,8 +89,8 @@ enum RunNowReminder {
         let content = UNMutableNotificationContent()
         content.title = "Time to run"
         content.body = bankMinutes > 0
-            ? "Tap to open Jog Lock and start a run, or to use your \(bankMinutes) banked minutes."
-            : "Tap to open Jog Lock and start a run."
+            ? "Tap to open Jog for It and start a run, or to use your \(bankMinutes) banked minutes."
+            : "Tap to open Jog for It and start a run."
         do {
             try await UNUserNotificationCenter.current().add(
                 UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
