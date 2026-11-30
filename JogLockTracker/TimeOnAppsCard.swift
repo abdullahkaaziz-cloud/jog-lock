@@ -28,7 +28,7 @@ struct TimeOnAppsCard: View {
                 .frame(height: 8)
             VStack(alignment: .leading, spacing: 10) {
                 VStack(spacing: 2) {
-                    Text("JOG LOCK")
+                    Text("JOG FOR IT")
                         .font(Receipt.bold)
                         .tracking(4)
                     Text(locked ? "TIME ON YOUR LOCKED APPS" : "YOUR TIME ON APPS")
@@ -104,7 +104,7 @@ struct TimeOnAppsScreen: View {
                     .font(.headline)
                 TimeOnAppsCard()
                     .padding(.horizontal, 4)
-                Text("From Screen Time on this iPhone. Only you can see it, not even Jog Lock.")
+                Text("From Screen Time on this iPhone. Only you can see it, not even Jog for It.")
                     .font(.footnote)
                     .foregroundStyle(JL.ink2)
                     .multilineTextAlignment(.center)

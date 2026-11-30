@@ -33,6 +33,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        #if DEBUG
+        ScreenshotDemo.seedRuns()
+        #endif
         // Create the tracker at launch so a run that iOS interrupted resumes,
         // even when iOS relaunches the app in the background.
         _ = RunTracker.shared

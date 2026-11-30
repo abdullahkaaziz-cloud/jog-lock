@@ -18,7 +18,7 @@ struct RootView: View {
     @EnvironmentObject private var tracker: RunTracker
     @EnvironmentObject private var lock: AppLock
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tab: AppTab = .today
+    @State private var tab: AppTab = ScreenshotDemo.tab ?? .today
     /// The finished run whose summary or unlock moment has been closed.
     @State private var seenRunID: String?
     /// The first-launch steps, until they're done.
@@ -69,7 +69,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             lock.setActive(phase == .active)
-            if phase == .active {
+            if phase == .active && !ScreenshotDemo.isOn {
                 Task { await LockBuddies.shared.sync(reason: "open") }
             }
         }

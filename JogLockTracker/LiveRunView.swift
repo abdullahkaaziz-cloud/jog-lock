@@ -388,7 +388,7 @@ struct LiveRunView: View {
 
     private var strideText: String {
         guard let model = tracker.strideModel else {
-            return "Until you've done an outdoor run with Jog Lock, distance comes from the iPhone's own step count."
+            return "Until you've done an outdoor run with Jog for It, distance comes from the iPhone's own step count."
         }
         let typical = (model.minCadence + model.maxCadence) / 2
         return "Distance uses your stride from GPS runs: \(String(format: "%.2f", model.stepLength(cadence: typical))) m a step."

@@ -93,7 +93,7 @@ enum LockFailure: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .sharedContainer:
-            "The app lock needs its App Group. Check signing for Jog Lock and its extensions."
+            "The app lock needs its App Group. Check signing for Jog for It and its extensions."
         case .state:
             "The lock's saved state couldn't be read safely, so nothing was changed."
         case .busy:

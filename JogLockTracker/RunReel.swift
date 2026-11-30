@@ -141,7 +141,7 @@ enum ReelMaker {
         init(content: Content) {
             self.content = content
             timeline = ReelTimeline(meters: content.meters)
-            brand = NSAttributedString(string: "JOG LOCK", attributes: [
+            brand = NSAttributedString(string: "JOG FOR IT", attributes: [
                 .font: Self.font("ArchivoTrack-Heading", 46, fallback: .heavy), .kern: 8.3,
                 .foregroundColor: Self.ink,
             ])
@@ -423,7 +423,7 @@ struct ReelPreview: View {
                 .monospacedDigit()
                 .foregroundStyle(JL.ink2)
             Spacer(minLength: 0)
-            ShareLink(item: url, preview: SharePreview("My Jog Lock run")) {
+            ShareLink(item: url, preview: SharePreview("My Jog for It run")) {
                 Label("Share the reel", systemImage: "square.and.arrow.up")
             }
             .buttonStyle(.jlPrimary)

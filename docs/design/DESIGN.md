@@ -1,6 +1,6 @@
 # Race Day · Track
 
-Jog Lock's look: warm paper, ink and track red, with your progress drawn round
+Jog for It's look: warm paper, ink and track red, with your progress drawn round
 a 400 m running track. Chosen on 25 November 2026 from three directions and
 five Race Day variations (canvas page "Directions"). All 32 screens are on the
 canvas page "App screens": https://claude.ai/artifact/LamBcR6W76sUgBGoQqtjHj
@@ -74,8 +74,8 @@ distance set is marked done and never sees it.
 
 ## Outside the app
 
-- Shields: a locked app is track red with Jog Lock's mark (a track with a
-  padlock in the infield), "TikTok is 1.8 km away" and a line that changes
+- Shields: a locked app is track red with the app's mark (a track with the
+  run drawn round it and the runner's dot, as on the icon), "TikTok is 1.8 km away" and a line that changes
   each minute, and a paper Run now button. A run-only app is warm paper
   with ink, "Spotify is for runs" and a red Run now.
 - Live Activity: on the lock screen, a paper card with the time, "0.57 KM
@@ -90,3 +90,9 @@ distance set is marked done and never sees it.
 Onboarding · hold to finish a run · Receipt share card · red shield with
 Jog Lock's own icon · run-only switch on the Lock tab · "Run more" on an
 unlocked day.
+
+## The app icon
+
+`docs/design/app-icon.svg` (rendered to `AppIcon.png` with `rsvg-convert -w 1024`): warm paper, the red
+track with its lane lines and white start line, the run drawn in ink round the inner lane and the runner's
+dot at its head. No padlock: padlocks are the default icon of apps that lock other apps.

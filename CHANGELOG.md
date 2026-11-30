@@ -4,6 +4,13 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- Ready for the App Store as **Jog for It** (version 1.0): the name on the home screen, in every message, share card, wordmark and permission prompt, and on the shields. Bundle IDs, the App Group and the iCloud container keep their `JogLockTracker` names.
+- A new icon with no padlock: the red track with the run drawn round it and the runner's dot (`docs/design/app-icon.svg`). The shields' mark matches it.
+- The testing extras (Strava's distance and notes on a run, the run's testing details, Export run files, and Settings → Test a run against Strava) are only in builds run from Xcode, not in TestFlight or App Store builds (`TestingTools`). Share lock diagnostics stays in Help.
+- `ITSAppUsesNonExemptEncryption` is `NO`: the app uses only Apple's own encryption.
+
 ### Fixed
 
 - After the first runs on two iPhones (27 Nov): the Live Activity's clock stops at the finish and says Finished, instead of counting on for the 15 minutes the card stays on the lock screen.

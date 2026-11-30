@@ -675,13 +675,13 @@ public enum ShieldText {
         return "\(name) is for runs"
     }
 
-    public static let runOnlySubtitle = "Start a run in Jog Lock and it opens until you stop."
+    public static let runOnlySubtitle = "Start a run in Jog for It and it opens until you stop."
 
     public static func subtitle(_ ledger: LockLedger, at date: Date) -> String {
         let minutes = ledger.spendableMinutes
         guard minutes > 0 else { return line(at: date) }
         let unit = minutes == 1 ? "minute" : "minutes"
-        return line(at: date) + "\n\nOr use your \(minutes) banked \(unit) in Jog Lock."
+        return line(at: date) + "\n\nOr use your \(minutes) banked \(unit) in Jog for It."
     }
 }
 

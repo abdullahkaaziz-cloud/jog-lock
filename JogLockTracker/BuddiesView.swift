@@ -42,7 +42,7 @@ struct BuddiesScreen: View {
                 } else {
                     newTeam
                 }
-                Text("Shared through iCloud: your first name and today's distance. Nothing else, and there's no Jog Lock server.")
+                Text("Shared through iCloud: your first name and today's distance. Nothing else, and there's no Jog for It server.")
                     .font(.footnote)
                     .foregroundStyle(JL.ink2)
             }
@@ -83,7 +83,7 @@ struct BuddiesScreen: View {
         }
         .buttonStyle(.jlInk)
         .disabled(buddies.busy)
-        Text("You'll get a link to send them. They need Jog Lock and iCloud.")
+        Text("You'll get a link to send them. They need Jog for It and iCloud.")
             .font(.footnote)
             .foregroundStyle(JL.ink2)
     }
@@ -119,8 +119,8 @@ struct BuddiesScreen: View {
         }), canChange: membership.role == .owner)
         JLList {
             if membership.role == .owner, let url = buddies.inviteURL {
-                ShareLink(item: url, subject: Text("Be my Jog Lock buddy"),
-                          message: Text("Join my Jog Lock team: our apps unlock when we run.")) {
+                ShareLink(item: url, subject: Text("Be my Jog for It buddy"),
+                          message: Text("Join my Jog for It team: our apps unlock when we run.")) {
                     JLListRow(title: "Invite link", detail: "Share", chevron: true)
                 }
                 .buttonStyle(.plain)

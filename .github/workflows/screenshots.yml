@@ -1,0 +1,94 @@
+# App Store screenshots (6.9-inch, 1320 x 2868) from a Debug build on the
+# simulator, using the made-up runs and lock in ScreenshotDemo.swift. The raw
+# screenshots are pushed to the `screenshots` branch; the framed ones with
+# captions are made from them (Tools/frame_screenshots.py).
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["release/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pick a 6.9-inch iPhone simulator
+        id: sim
+        run: |
+          xcodebuild -version
+          for name in "iPhone 17 Pro Max" "iPhone 16 Pro Max" "iPhone 16 Plus" "iPhone Air"; do
+            udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          name = sys.argv[1]
+          devices = json.load(sys.stdin)['devices']
+          ids = [d['udid'] for runtime, ds in sorted(devices.items(), reverse=True) if 'iOS' in runtime for d in ds if d['name'] == name]
+          print(ids[0] if ids else '')" "$name")
+            if [ -n "$udid" ]; then echo "Using $name ($udid)"; echo "udid=$udid" >> "$GITHUB_OUTPUT"; break; fi
+          done
+      - name: Build for the simulator
+        run: >
+          xcodebuild build
+          -project JogLockTracker.xcodeproj
+          -scheme JogLockTracker
+          -configuration Debug
+          -destination "id=${{ steps.sim.outputs.udid }}"
+          -derivedDataPath DerivedData
+          -quiet
+          CODE_SIGNING_ALLOWED=NO
+      - name: Take the screenshots
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          app=DerivedData/Build/Products/Debug-iphonesimulator/JogLockTracker.app
+          bundle=com.abdullahaziz.JogLockTracker
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$UDID" "$app"
+          mkdir -p shots
+          # Run the app where it's about 9 in the morning, so today's run was
+          # this morning whenever this runs (Etc/GMT-N is UTC+N).
+          hour=$(date -u +%H); offset=$(( (9 - 10#$hour + 24) % 24 )); [ $offset -gt 14 ] && offset=$((offset - 24))
+          if [ $offset -ge 0 ]; then tz="Etc/GMT-$offset"; else tz="Etc/GMT+$((-offset))"; fi
+          echo "App time zone: $tz"
+          export SIMCTL_CHILD_TZ="$tz"
+          n=1
+          for look in onboarding locked unlocked runs lock; do
+            xcrun simctl terminate "$UDID" "$bundle" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$bundle" -demoLook "$look"
+            sleep 15
+            xcrun simctl io "$UDID" screenshot "shots/$n-$look.png"
+            n=$((n + 1))
+          done
+          ls -la shots
+          sips -g pixelWidth -g pixelHeight shots/*.png
+      - name: Push them to the screenshots branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          sha=$(git rev-parse --short HEAD)
+          mkdir -p /tmp/out && cp shots/*.png /tmp/out/
+          git fetch origin screenshots || true
+          if git rev-parse --verify -q origin/screenshots >/dev/null; then
+            git checkout -B screenshots origin/screenshots
+          else
+            git checkout --orphan screenshots
+            git rm -rqf .
+          fi
+          git clean -fdxq -e DerivedData
+          rm -rf raw && mkdir raw && cp /tmp/out/*.png raw/
+          git add raw
+          git commit -qm "screenshots from $sha" || echo "no change"
+          git push origin screenshots

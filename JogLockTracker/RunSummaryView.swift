@@ -144,18 +144,20 @@ struct RunSummaryView: View {
                 .buttonStyle(.jlInk)
                 ReelButton(run: run)
             }
-            JLList {
-                NavigationLink {
-                    RunDetailView(run: run)
-                } label: {
-                    JLListRow(title: "Add Strava's distance", detail: "Compare", chevron: true)
+            if TestingTools.isOn {
+                JLList {
+                    NavigationLink {
+                        RunDetailView(run: run)
+                    } label: {
+                        JLListRow(title: "Add Strava's distance", detail: "Compare", chevron: true)
+                    }
+                    .buttonStyle(.plain)
+                    ShareLink(items: files) {
+                        JLListRow(title: "Export run files", detail: "GPX, JSON", chevron: true, isLast: true)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(files.isEmpty)
                 }
-                .buttonStyle(.plain)
-                ShareLink(items: files) {
-                    JLListRow(title: "Export run files", detail: "GPX, JSON", chevron: true, isLast: true)
-                }
-                .buttonStyle(.plain)
-                .disabled(files.isEmpty)
             }
         }
         .foregroundStyle(JL.ink)

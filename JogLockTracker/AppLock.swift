@@ -141,6 +141,12 @@ final class AppLock: ObservableObject {
     private init() {
         state = LockStore.peek() ?? LockState(now: Date())
         authorization = AuthorizationCenter.shared.authorizationStatus
+        #if DEBUG
+        if let demo = ScreenshotDemo.lockState() {
+            state = demo
+            authorization = .approved
+        }
+        #endif
         if let data = state.selection, let decoded = try? LockShield.decode(data) {
             selection = decoded
         }
@@ -213,6 +219,10 @@ final class AppLock: ObservableObject {
     }
 
     private func perform(_ command: LockRuntime.Command, trigger: String) async {
+        // The screenshots' lock is made up: leave Screen Time and the saved lock alone.
+        if ScreenshotDemo.isOn {
+            return
+        }
         let status = AuthorizationCenter.shared.authorizationStatus
         authorization = status
         undeterminedSince = status == .notDetermined ? (undeterminedSince ?? Date()) : nil
@@ -290,7 +300,7 @@ final class AppLock: ObservableObject {
             do {
                 try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
             } catch {
-                problem = "Jog Lock needs Screen Time access to lock apps. \(error.localizedDescription)"
+                problem = "Jog for It needs Screen Time access to lock apps. \(error.localizedDescription)"
             }
             authorization = AuthorizationCenter.shared.authorizationStatus
         }
