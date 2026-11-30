@@ -65,7 +65,7 @@ struct WrappedView: View {
             }
             .padding(.top, 12)
             HStack {
-                Text("\(wrap.title.components(separatedBy: " ").first ?? wrap.title), wrapped")
+                Text("\(wrap.title.components(separatedBy: " ").first ?? wrap.title) in review")
                     .font(.jlHeading(15))
                     .tracking(3)
                     .textCase(.uppercase)
@@ -267,7 +267,7 @@ struct WrappedCardView: View {
             Text("JOG FOR IT")
                 .font(.jlHeading(14))
                 .tracking(4)
-            Text("\(wrap.title.uppercased()), WRAPPED")
+            Text("\(wrap.title.uppercased()) IN REVIEW")
                 .font(.system(size: 13, weight: .heavy))
                 .tracking(2)
                 .foregroundStyle(JL.redText)

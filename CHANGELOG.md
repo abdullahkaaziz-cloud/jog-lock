@@ -11,6 +11,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 
+- Build 1.0 (2) for the App Store. To steer clear of review problems, the shield line naming Strava now names your running shoes, the monthly summary is "November in review" rather than "wrapped", and Settings links to the privacy policy and support pages on the web (`AppLinks`).
+
 - Ready for the App Store as **Jog for It** (version 1.0): the name on the home screen, in every message, share card, wordmark and permission prompt, and on the shields. Bundle IDs, the App Group and the iCloud container keep their `JogLockTracker` names.
 - A new icon with no padlock: the red track with the run drawn round it and the runner's dot (`docs/design/app-icon.svg`). The shields' mark matches it.
 - The testing extras (Strava's distance and notes on a run, the run's testing details, Export run files, and Settings → Test a run against Strava) are only in builds run from Xcode, not in TestFlight or App Store builds (`TestingTools`). Share lock diagnostics stays in Help.
