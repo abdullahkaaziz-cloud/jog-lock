@@ -9,7 +9,8 @@
 //  saved lock. Release builds (TestFlight and the App Store) don't have it.
 //
 //  Looks: onboarding (a fresh install), locked (1.6 of 2.5 km run today),
-//  unlocked (today's target met), runs and lock (those tabs, unlocked day).
+//  unlocked (today's target met), runs (that tab, target met) and lock (that
+//  tab, 1.6 km run). The workflow sets the time zone so it's morning.
 //
 
 import Foundation
@@ -37,9 +38,9 @@ enum ScreenshotDemo {
     #if DEBUG
     static let targetMeters = 2_500.0
 
-    /// Today's distance for the look.
+    /// Today's distance for the look: part way, or past the target.
     private static var todayMeters: Double {
-        look == "locked" ? 1_620 : 3_140
+        look == "unlocked" || look == "runs" ? 3_140 : 1_620
     }
 
     /// The lock: on, websites typed in (iOS can't show picked apps on a

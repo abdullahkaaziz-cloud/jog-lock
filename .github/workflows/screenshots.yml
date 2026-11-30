@@ -58,6 +58,12 @@ jobs:
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           xcrun simctl install "$UDID" "$app"
           mkdir -p shots
+          # Run the app where it's about 9 in the morning, so today's run was
+          # this morning whenever this runs (Etc/GMT-N is UTC+N).
+          hour=$(date -u +%H); offset=$(( (9 - 10#$hour + 24) % 24 )); [ $offset -gt 14 ] && offset=$((offset - 24))
+          if [ $offset -ge 0 ]; then tz="Etc/GMT-$offset"; else tz="Etc/GMT+$((-offset))"; fi
+          echo "App time zone: $tz"
+          export SIMCTL_CHILD_TZ="$tz"
           n=1
           for look in onboarding locked unlocked runs lock; do
             xcrun simctl terminate "$UDID" "$bundle" 2>/dev/null || true
