@@ -135,7 +135,7 @@ struct RunListView: View {
         return AnyView(
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name), wrapped")
+                    Text("\(name) in review")
                         .font(.jlHeading(20))
                     Text("\(Format.tenths(wrap.meters)) km and \(unlocks > 0 ? "\(unlocks) unlocks" : "\(wrap.runs) runs")")
                         .font(.subheadline)

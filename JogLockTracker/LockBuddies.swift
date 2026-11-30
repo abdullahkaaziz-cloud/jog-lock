@@ -114,9 +114,8 @@ final class LockBuddies: ObservableObject {
             let team = CKRecord(recordType: Self.teamType,
                                 recordID: CKRecord.ID(recordName: Self.teamName, zoneID: zone.zoneID))
             team["mode"] = mode.rawValue as CKRecordValue
-            let saved = try await privateDatabase.modifyRecords(saving: [zoneShare, team], deleting: [])
-            guard case .success(let record)? = saved.saveResults[zoneShare.recordID],
-                  let url = (record as? CKShare)?.url else {
+            let saved = try await privateDatabase.save([zoneShare, team])
+            guard let url = (saved[zoneShare.recordID] as? CKShare)?.url else {
                 throw CKError(.internalError)
             }
             remember(Membership(role: .owner, zoneName: zone.zoneID.zoneName, ownerName: zone.zoneID.ownerName,
@@ -206,7 +205,7 @@ final class LockBuddies: ObservableObject {
         record["met"] = (status.met ? 1 : 0) as CKRecordValue
         record["updated"] = status.updated as CKRecordValue
         do {
-            _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+            _ = try await database.save([record], savePolicy: .allKeys)
             lastShared = status
             lastShareTime = Date()
         } catch {
@@ -256,7 +255,7 @@ final class LockBuddies: ObservableObject {
         let team = CKRecord(recordType: Self.teamType, recordID: CKRecord.ID(recordName: Self.teamName, zoneID: zoneID))
         team["mode"] = mode.rawValue as CKRecordValue
         do {
-            _ = try await container.privateCloudDatabase.modifyRecords(saving: [team], deleting: [], savePolicy: .allKeys)
+            _ = try await container.privateCloudDatabase.save([team], savePolicy: .allKeys)
             membership.mode = mode
             remember(membership)
             await sync(reason: "mode")
@@ -310,16 +309,51 @@ final class LockBuddies: ObservableObject {
     }
 
     static func message(for error: Error) -> String {
-        guard let error = error as? CKError else { return error.localizedDescription }
+        guard let error = CKDatabase.reason(error) as? CKError else { return error.localizedDescription }
         switch error.code {
         case .notAuthenticated:
             return "Sign in to iCloud in Settings to use lock buddies."
         case .networkUnavailable, .networkFailure:
             return "No connection. Try again when you're online."
+        case .serviceUnavailable, .requestRateLimited, .zoneBusy:
+            return "iCloud is busy. Try again in a minute."
         case .quotaExceeded:
-            return "Your iCloud storage is full."
+            return "Your iCloud storage is full, so iCloud won't save the team. Free up some space in "
+                + "Settings → your name → iCloud, then try again."
         default:
-            return "iCloud said no: \(error.localizedDescription)"
+            return "iCloud said no: \(error.localizedDescription) (code \(error.code.rawValue))"
         }
+    }
+}
+
+extension CKDatabase {
+    /// Saves records and throws the reason any of them failed. CloudKit only
+    /// reports a failed record in its own result, and in an all-or-nothing
+    /// save the other records just say "batch request failed", so the real
+    /// reason (full iCloud storage, say) is the first other error.
+    @discardableResult
+    func save(_ records: [CKRecord],
+              savePolicy: CKModifyRecordsOperation.RecordSavePolicy = .ifServerRecordUnchanged)
+        async throws -> [CKRecord.ID: CKRecord] {
+        let results = try await modifyRecords(saving: records, deleting: [], savePolicy: savePolicy).saveResults
+        var saved: [CKRecord.ID: CKRecord] = [:]
+        var errors: [Error] = []
+        for (id, result) in results {
+            switch result {
+            case .success(let record): saved[id] = record
+            case .failure(let error): errors.append(error)
+            }
+        }
+        if let error = errors.first(where: { ($0 as? CKError)?.code != .batchRequestFailed }) ?? errors.first {
+            throw error
+        }
+        return saved
+    }
+
+    /// The reason behind a partial failure, if that's what this is.
+    static func reason(_ error: Error) -> Error {
+        guard let error = error as? CKError, error.code == .partialFailure,
+              let errors = error.partialErrorsByItemID?.values else { return error }
+        return errors.first { ($0 as? CKError)?.code != .batchRequestFailed } ?? errors.first ?? error
     }
 }

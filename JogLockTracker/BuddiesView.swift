@@ -32,6 +32,8 @@ struct BuddiesScreen: View {
     @ObservedObject private var buddies = LockBuddies.shared
     @EnvironmentObject private var lock: AppLock
     @State private var mode: TeamMode = .together
+    /// The mode just tapped, shown at once while iCloud saves it.
+    @State private var savingMode: TeamMode?
     @State private var confirmLeave = false
 
     var body: some View {
@@ -79,7 +81,15 @@ struct BuddiesScreen: View {
         Button {
             Task { await buddies.create(mode: mode) }
         } label: {
-            Label("Make a team", systemImage: "person.2.fill")
+            if buddies.busy {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .tint(JL.paper)
+                    Text("Making the team…")
+                }
+            } else {
+                Label("Make a team", systemImage: "person.2.fill")
+            }
         }
         .buttonStyle(.jlInk)
         .disabled(buddies.busy)
@@ -114,8 +124,13 @@ struct BuddiesScreen: View {
             Text(standing(membership.mode, buddy: buddy, theirs: theirs, ledger: ledger))
                 .font(.subheadline)
         }
-        howItWorks(selection: Binding(get: { membership.mode }, set: { new in
-            Task { await buddies.setMode(new) }
+        howItWorks(selection: Binding(get: { savingMode ?? membership.mode }, set: { new in
+            guard savingMode == nil, new != membership.mode else { return }
+            savingMode = new
+            Task {
+                await buddies.setMode(new)
+                savingMode = nil
+            }
         }), canChange: membership.role == .owner)
         JLList {
             if membership.role == .owner, let url = buddies.inviteURL {
@@ -194,6 +209,8 @@ struct BuddiesScreen: View {
                             .frame(maxWidth: .infinity, minHeight: 40)
                             .background(selection.wrappedValue == option ? JL.card : .clear,
                                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            // The whole segment takes the tap, not just its words.
+                            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .disabled(!canChange)

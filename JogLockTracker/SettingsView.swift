@@ -112,6 +112,10 @@ struct SettingsView: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        Link(destination: AppLinks.support) {
+                            JLListRow(title: "Help and support", detail: "Website", chevron: true)
+                        }
+                        .buttonStyle(.plain)
                         NavigationLink {
                             PrivacyView()
                         } label: {
@@ -237,6 +241,9 @@ struct PrivacyView: View {
                 Text("Screen Time locks the apps you pick. iOS draws their names and icons; Jog for It never learns which apps they are.")
                 Text("A lock buddy sees your first name and today's distance, through your iCloud. Nothing else.")
                 Text("Diagnostics, when you share them, say what the lock did and when, never which apps or where you ran.")
+                Link("Read the full privacy policy", destination: AppLinks.privacy)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(JL.redText)
             }
             .font(.body)
             .foregroundStyle(JL.ink)
@@ -267,4 +274,11 @@ struct StravaTestView: View {
         .navigationTitle("Test a run")
         .navigationBarTitleDisplayMode(.inline)
     }
+}
+
+/// The app's web pages (GitHub Pages, the gh-pages branch): the privacy
+/// policy and support, also given to App Store Connect.
+enum AppLinks {
+    static let privacy = URL(string: "https://abdullahkaaziz-cloud.github.io/jog-lock/privacy/")!
+    static let support = URL(string: "https://abdullahkaaziz-cloud.github.io/jog-lock/support/")!
 }

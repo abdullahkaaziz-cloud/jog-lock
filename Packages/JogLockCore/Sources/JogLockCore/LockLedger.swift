@@ -648,7 +648,7 @@ public enum ShieldText {
         "No run, no scroll. Those are the rules.",
         "Somewhere a jogger is having a better time than this.",
         "Fresh air has better graphics.",
-        "Strava wants to hear from you.",
+        "Your running shoes want to hear from you.",
         "Five minutes of running beats an hour of this.",
     ]
 
