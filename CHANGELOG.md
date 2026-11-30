@@ -4,6 +4,11 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- Lock buddies showed "CKErrorDomain error 1" whenever iCloud refused to save the team, hiding the reason: CloudKit reports a failed record only in that record's own result. Saves now throw the real reason (`CKDatabase.save`), so full iCloud storage says so, and changing the mode or sharing your day no longer fails silently. Found on 30 Nov: iCloud's log showed QUOTA_EXCEEDED for both tries.
+- The lock buddy screen answers taps at once: "Make a team" shows "Making the team…" while iCloud works, a tap anywhere on a How it works choice counts (not just on its words), and a new mode shows straight away while it saves.
+
 ### Changed
 
 - Ready for the App Store as **Jog for It** (version 1.0): the name on the home screen, in every message, share card, wordmark and permission prompt, and on the shields. Bundle IDs, the App Group and the iCloud container keep their `JogLockTracker` names.
