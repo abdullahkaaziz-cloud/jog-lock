@@ -42,14 +42,20 @@ def frame(raw: Path, kicker: str, lines: list[str]) -> Image.Image:
     canvas = Image.new("RGB", (W, H), PAPER)
     draw = ImageDraw.Draw(canvas)
     heading = ImageFont.truetype(str(FONTS / "ArchivoTrack-Heading.ttf"), 44)
-    display = ImageFont.truetype(str(FONTS / "ArchivoTrack-Display.ttf"), 104)
+    # The biggest size at which every line fits with a margin.
+    size = 104
+    while size > 60:
+        display = ImageFont.truetype(str(FONTS / "ArchivoTrack-Display.ttf"), size)
+        if all(draw.textlength(line, font=display) <= W - 140 for line in lines):
+            break
+        size -= 4
 
     y = 150
     draw.text((W // 2, y), kicker, font=heading, fill=RED, anchor="mt")
     y += 90
     for line in lines:
         draw.text((W // 2, y), line, font=display, fill=INK, anchor="mt")
-        y += 122
+        y += round(size * 1.17)
 
     shot = Image.open(raw).convert("RGB")
     top = y + 70
