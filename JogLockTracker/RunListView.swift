@@ -16,6 +16,8 @@ struct RunListView: View {
     @State private var runs: [RunSummary] = []
     @State private var period: RunPeriod = .month
     @State private var wrapping: WrapMonth?
+    @ObservedObject private var plus = Plus.shared
+    @State private var paywall: PaywallRequest?
 
     var body: some View {
         let now = Date()
@@ -74,6 +76,7 @@ struct RunListView: View {
         .sheet(item: $wrapping) { wrap in
             WrappedView(month: wrap.month, runs: runs)
         }
+        .paywall($paywall)
         .onAppear { runs = RunStore.onDevice.allSummaries() }
     }
 
@@ -135,15 +138,30 @@ struct RunListView: View {
         return AnyView(
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name) in review")
-                        .font(.jlHeading(20))
+                    HStack(spacing: 8) {
+                        Text("\(name) in review")
+                            .font(.jlHeading(20))
+                        if !plus.addsExtras {
+                            Text("PLUS")
+                                .font(.jlHeading(10))
+                                .tracking(1)
+                                .foregroundStyle(JL.red)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(JL.card, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        }
+                    }
                     Text("\(Format.tenths(wrap.meters)) km and \(unlocks > 0 ? "\(unlocks) unlocks" : "\(wrap.runs) runs")")
                         .font(.subheadline)
                         .opacity(0.9)
                 }
                 Spacer()
                 Button("Watch") {
-                    wrapping = WrapMonth(month: month)
+                    if plus.addsExtras {
+                        wrapping = WrapMonth(month: month)
+                    } else {
+                        paywall = PaywallRequest(feature: .review)
+                    }
                 }
                 .buttonStyle(JLSmallButtonStyle(fill: JL.card, text: JL.ink))
             }
@@ -278,6 +296,7 @@ final class RouteCache {
 struct RunDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var shoes = ShoeStore.shared
+    @ObservedObject private var plus = Plus.shared
     @State private var run: RunSummary
     @State private var segments: [[Coordinate]] = []
     @State private var splits: RunSplits?
@@ -436,10 +455,14 @@ struct RunDetailView: View {
                 NiceTryBanner(kind: rejected.kind, meters: rejected.meters, onClose: nil)
             }
             if let splits, !splits.kilometres.isEmpty {
-                splitsCard(splits)
+                if plus.addsExtras {
+                    splitsCard(splits)
+                } else {
+                    LockedSplits()
+                }
             }
             counted
-            let shoe = shoes.rack.shoes.first(where: { $0.runs[run.id] != nil })
+            let shoe = plus.addsExtras ? shoes.rack.shoes.first(where: { $0.runs[run.id] != nil }) : nil
             if TestingTools.isOn || shoe != nil {
                 JLList {
                     if TestingTools.isOn {

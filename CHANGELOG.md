@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- **Jog for It Plus** (build 1.0 (3)): £3.99 a month or £24.99 a year, 7 days free for a new Apple Account. Plus adds the Chipmunk, Robot and Movie trailer coach voices, kilometre splits, the month in review, run reels and shoe mileage. Everything the lock does stays free (App Review guideline 4.10), and the lock, runs and unlocking never ask about Plus. The paywall opens only from a Plus feature or Settings' Plus card, never in onboarding or after an unlock, and shows what Apple asks for: the plan and its length, the billed price biggest, the free week, how to cancel, Restore, Terms of Use and Privacy.
+- Purchases go through the App Store, with RevenueCat recording them. RevenueCat's SDK is Tilawah Key's reviewed copy (`Vendor/RevenueCat`), linked into the app only; it starts only when someone starts Plus or restores, and then may send only a receipt, the customer's information and attributes (`PurchasesGate`, `PurchasesNetworkRule`). What a person has is read from StoreKit on the iPhone, which works offline (`PlusAccess`, tested in `PlusAccessTests`). The public SDK key is read from `JogLockTracker/Secrets/revenuecat-public-key.txt`, which git ignores.
+
+### Changed
+
+- Onboarding for App Review guideline 5.1.1(iv), which turned Tilawah Key down: the page before iOS's Screen Time request has one button, Continue, and no back, skip or "Allow" buttons. Refused, the app carries on and says once what doesn't work. The permissions checklist is gone: Location and Motion & Fitness are asked for when the first outdoor run starts. Buttons that ask iOS again say Continue next to a line saying iOS asks next.
+- Refused Location, Motion & Fitness or Photos now say what doesn't work and offer Open Settings, instead of saying what to tap.
+- The permission prompts' purpose strings are full sentences with an example, and say the data stays on the iPhone.
+- The coach's default voice is Normal, the free one.
+- The App Store screenshots' made-up lock uses made-up websites, not real apps' names.
+
 ### Fixed
 
 - Lock buddies showed "CKErrorDomain error 1" whenever iCloud refused to save the team, hiding the reason: CloudKit reports a failed record only in that record's own result. Saves now throw the real reason (`CKDatabase.save`), so full iCloud storage says so, and changing the mode or sharing your day no longer fails silently. Found on 30 Nov: iCloud's log showed QUOTA_EXCEEDED for both tries.

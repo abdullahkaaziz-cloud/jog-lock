@@ -11,12 +11,15 @@ import Foundation
 import JogLockCore
 
 enum VoiceStyle: String, CaseIterable, Identifiable {
+    case normal
     case chipmunk
     case robot
     case deep
-    case normal
 
     var id: String { rawValue }
+
+    /// Every voice but Normal comes with Jog for It Plus.
+    var needsPlus: Bool { self != .normal }
 
     var title: String {
         switch self {
@@ -54,6 +57,12 @@ final class AppSettings: ObservableObject {
         let defaults = UserDefaults.standard
         nemesis = defaults.string(forKey: Keys.nemesis) ?? VoiceLines.defaultApp
         voiceOn = defaults.object(forKey: Keys.voiceOn) as? Bool ?? true
-        voiceStyle = VoiceStyle(rawValue: defaults.string(forKey: Keys.voiceStyle) ?? "") ?? .chipmunk
+        voiceStyle = VoiceStyle(rawValue: defaults.string(forKey: Keys.voiceStyle) ?? "") ?? .normal
+    }
+
+    /// The voice the coach speaks in: a Plus voice only while Plus is on. The
+    /// choice is kept, so it comes back with Plus.
+    var coachVoice: VoiceStyle {
+        voiceStyle.needsPlus && !Plus.shared.addsExtras ? .normal : voiceStyle
     }
 }

@@ -402,6 +402,8 @@ struct ShareRunView: View {
     @State private var segments: [[Coordinate]] = []
     @State private var image: Image?
     @State private var saved: String?
+    /// Photos access was refused: the message offers Settings.
+    @State private var photosOff = false
 
     private var styles: [RunCardView.Style] {
         run.mode == .treadmill ? [.track, .receipt] : RunCardView.Style.allCases
@@ -452,6 +454,11 @@ struct ShareRunView: View {
                 Text(saved)
                     .font(.footnote)
                     .foregroundStyle(JL.ink2)
+                if photosOff, let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link("Open Settings", destination: url)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(JL.redText)
+                }
             }
             HStack(spacing: 10) {
                 Button("Save to Photos", action: save)
@@ -482,7 +489,10 @@ struct ShareRunView: View {
         guard let image = ShareCards.renderUIImage(card) else { return }
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
-                Task { @MainActor in saved = "Jog for It can't add to Photos. Allow it in Settings → Jog for It → Photos." }
+                Task { @MainActor in
+                    saved = "Photos access is off, so the card can't be saved there. Share still works."
+                    photosOff = true
+                }
                 return
             }
             PHPhotoLibrary.shared().performChanges {
