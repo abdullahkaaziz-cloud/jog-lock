@@ -2,9 +2,9 @@
 //  SettingsView.swift
 //  JogLockTracker
 //
-//  The Settings tab: you, the voice coach, running (shoes and how runs
-//  start), the lock (making it unbreakable, notifications), and help
-//  (diagnostics, privacy, testing against Strava).
+//  The Settings tab: Jog for It Plus, you, the voice coach, running (shoes
+//  and how runs start), the lock (making it unbreakable, notifications), and
+//  help (diagnostics, privacy, testing against Strava).
 //
 
 import JogLockCore
@@ -17,7 +17,9 @@ struct SettingsView: View {
     @ObservedObject private var lock = AppLock.shared
     @ObservedObject private var buddies = LockBuddies.shared
     @ObservedObject private var shoes = ShoeStore.shared
+    @ObservedObject private var plus = Plus.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var paywall: PaywallRequest?
     @State private var diagnostics: URL?
     @State private var speaker = VoiceSpeaker()
     @State private var sample = 0
@@ -31,6 +33,9 @@ struct SettingsView: View {
                         .font(.jlHeading(34, relativeTo: .largeTitle))
                         .tracking(-0.7)
                         .padding(.top, 12)
+                    if plus.available {
+                        PlusCard()
+                    }
                     group("You") {
                         line("First name", isLast: false) {
                             TextField("Your name", text: $buddies.name)
@@ -52,17 +57,19 @@ struct SettingsView: View {
                                 .labelsHidden()
                                 .tint(JL.red)
                         }
-                        line("Voice", isLast: false) {
-                            Picker("Voice", selection: $settings.voiceStyle) {
+                        line("Voice", note: plus.addsExtras ? nil : "Chipmunk, Robot and Movie trailer come with Plus",
+                             isLast: false) {
+                            Picker("Voice", selection: voice) {
                                 ForEach(VoiceStyle.allCases) { style in
-                                    Text(style.title).tag(style)
+                                    Text(style.needsPlus && !plus.addsExtras ? "\(style.title) · Plus" : style.title)
+                                        .tag(style)
                                 }
                             }
                         }
                         Button {
                             let line = VoiceLines.text(for: .progress(meters: 500), app: settings.nemesis,
                                                        remainingMeters: 1_800, variant: sample)
-                            speaker.speak(line, style: settings.voiceStyle)
+                            speaker.speak(line, style: settings.coachVoice)
                             sample += 1
                         } label: {
                             Label("Play a sample", systemImage: "play.fill")
@@ -75,12 +82,21 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
                     group("Running") {
-                        NavigationLink {
-                            ShoesView()
-                        } label: {
-                            JLListRow(title: "Shoes", detail: shoeText, chevron: true)
+                        if plus.addsExtras {
+                            NavigationLink {
+                                ShoesView()
+                            } label: {
+                                JLListRow(title: "Shoes", detail: shoeText, chevron: true)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            Button {
+                                paywall = PaywallRequest(feature: .shoes)
+                            } label: {
+                                plusRow("Shoes")
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                         line("Start runs as", isLast: true) {
                             Picker("Start runs as", selection: $tracker.mode) {
                                 Text("Outdoor").tag(RunMode.outdoor)
@@ -146,6 +162,7 @@ struct SettingsView: View {
             }
             .jlScreen()
             .toolbar(.hidden, for: .navigationBar)
+            .paywall($paywall)
             .task {
                 diagnostics = lock.diagnosticsFile()
             }
@@ -154,6 +171,41 @@ struct SettingsView: View {
                 notificationsOn = status == .authorized || status == .provisional || status == .ephemeral
             }
         }
+    }
+
+    /// The coach's voice: a Plus voice opens the paywall for someone without Plus.
+    private var voice: Binding<VoiceStyle> {
+        Binding {
+            settings.coachVoice
+        } set: { style in
+            if style.needsPlus && !plus.addsExtras {
+                paywall = PaywallRequest(feature: .voices)
+            } else {
+                settings.voiceStyle = style
+            }
+        }
+    }
+
+    /// A row for something Plus adds, while it isn't on.
+    private func plusRow(_ title: String) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text(title)
+                    .foregroundStyle(JL.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                PlusBadge()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(hex: 0x9A9284))
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            Rectangle()
+                .fill(Color(hex: 0xEDE7DB))
+                .frame(height: 1)
+                .padding(.leading, 16)
+        }
+        .contentShape(Rectangle())
     }
 
     private var shoeText: String {
@@ -240,6 +292,7 @@ struct PrivacyView: View {
                 Text("Your runs, routes and steps stay on this iPhone. There's no Jog for It server to send them to.")
                 Text("Screen Time locks the apps you pick. iOS draws their names and icons; Jog for It never learns which apps they are.")
                 Text("A lock buddy sees your first name and today's distance, through your iCloud. Nothing else.")
+                Text("If you start Jog for It Plus or restore it, the App Store handles the payment and RevenueCat, the service that records subscriptions for us, gets the purchase receipt and a random ID. Never your runs, your location or your apps.")
                 Text("Diagnostics, when you share them, say what the lock did and when, never which apps or where you ran.")
                 Link("Read the full privacy policy", destination: AppLinks.privacy)
                     .font(.body.weight(.semibold))

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		97017078FABA6B1E9B6E7895 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = FD7983738AC78ED5618C869A /* RevenueCat */; };
 		13C9C046730D4C080F286DE7 /* JogLockWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9A430DED42C2179DBEF895A7 /* JogLockWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5D3E6F34F1E6F2C6E4466747 /* JogLockCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B7D53B81DFFC597742A01E8 /* JogLockCore */; };
 		802534DCAC3E17071D93D23C /* JogLockCore in Frameworks */ = {isa = PBXBuildFile; productRef = 69E22D5A7DAF5F8CC2B8205E /* JogLockCore */; };
@@ -172,6 +173,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E9CBCC3297C3A8A5B5C32909 /* JogLockCore in Frameworks */,
+				97017078FABA6B1E9B6E7895 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -311,6 +313,7 @@
 			name = JogLockTracker;
 			packageProductDependencies = (
 				D33F38D407AD76F845B47593 /* JogLockCore */,
+				FD7983738AC78ED5618C869A /* RevenueCat */,
 			);
 			productName = JogLockTracker;
 			productReference = 5EF0BB15741B7A1E3DAFF81E /* JogLockTracker.app */;
@@ -428,6 +431,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				221E713ACEC297F69C09E87B /* XCLocalSwiftPackageReference "Packages/JogLockCore" */,
+				042C803114081EF6A2CD8698 /* XCLocalSwiftPackageReference "Vendor/RevenueCat" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2F73E0D4E82691EB65300FA0 /* Products */;
@@ -568,7 +572,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockShield.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockShield-Info.plist";
@@ -597,7 +601,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockReport.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockReport-Info.plist";
@@ -651,7 +655,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockWidgets-Info.plist";
@@ -679,7 +683,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockShieldAction.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockShieldAction-Info.plist";
@@ -709,7 +713,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -770,7 +774,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockWidgets-Info.plist";
@@ -800,7 +804,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockTracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -829,7 +833,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockReport.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockReport-Info.plist";
@@ -857,7 +861,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockMonitor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockMonitor-Info.plist";
@@ -885,7 +889,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockMonitor.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockMonitor-Info.plist";
@@ -913,7 +917,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockShieldAction.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockShieldAction-Info.plist";
@@ -941,7 +945,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/JogLockShield.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = F28RFTNGV7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/JogLockShield-Info.plist";
@@ -1037,6 +1041,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/JogLockCore;
 		};
+		042C803114081EF6A2CD8698 /* XCLocalSwiftPackageReference "Vendor/RevenueCat" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/RevenueCat;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1059,6 +1067,10 @@
 		D33F38D407AD76F845B47593 /* JogLockCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = JogLockCore;
+		};
+		FD7983738AC78ED5618C869A /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RevenueCat;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
