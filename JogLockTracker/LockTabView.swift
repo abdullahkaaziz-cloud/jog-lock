@@ -123,7 +123,10 @@ struct LockTab: View {
                 .frame(height: 8)
             }
             if lock.accessOff {
-                Button("Turn it back on") {
+                Text("Screen Time access is off, so iOS can't lock your apps. iOS asks for it again next.")
+                    .font(.footnote)
+                    .opacity(0.78)
+                Button("Continue") {
                     Task {
                         if await lock.authorize() {
                             lock.refresh(after: "access back")
@@ -273,10 +276,18 @@ struct LockTab: View {
             Text("Pick apps like TikTok or Instagram. Each day they stay locked until you've run \(Format.shortDistance(lock.rules.dailyMeters)). Once they're locked you can add apps, but removing them or turning the lock off waits until you've run.")
                 .font(.subheadline)
                 .foregroundStyle(JL.ink2)
-            Button(action: chooseApps) {
-                Label("Choose apps to lock", systemImage: "apps.iphone")
+            if lock.isAuthorized {
+                Button(action: chooseApps) {
+                    Label("Choose apps to lock", systemImage: "apps.iphone")
+                }
+                .buttonStyle(.jlPrimary)
+            } else {
+                Text("Jog for It locks apps with Apple's Screen Time. iOS asks for access next, then you pick the apps.")
+                    .font(.subheadline)
+                    .foregroundStyle(JL.ink2)
+                Button("Continue", action: chooseApps)
+                    .buttonStyle(.jlPrimary)
             }
-            .buttonStyle(.jlPrimary)
             JLList {
                 NavigationLink {
                     WebsitesView()
@@ -303,9 +314,12 @@ struct LockTab: View {
                         Text("A podcast, music or audiobook app")
                     }
                     Spacer(minLength: 8)
+                    // Needs Screen Time: until it's allowed (Continue above),
+                    // the switch waits rather than asking iOS itself.
                     Toggle("Run-only apps", isOn: runOnlyOn)
                         .labelsHidden()
                         .tint(JL.red)
+                        .disabled(!lock.isAuthorized)
                 }
                 .font(.body)
                 Text(lock.hasRunOnly

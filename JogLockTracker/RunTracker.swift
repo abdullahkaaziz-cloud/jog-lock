@@ -38,7 +38,12 @@ final class RunTracker: NSObject, ObservableObject {
     @Published private(set) var countedTargetReached = false
     @Published private(set) var cleanTargetReached = false
     @Published private(set) var speedTargetReached = false
-    @Published private(set) var warning: String?
+    @Published private(set) var warning: String? {
+        didSet { warningOpensSettings = false }
+    }
+    /// The warning is about a permission that was refused: it offers Settings.
+    /// Set after `warning`, which clears it.
+    @Published private(set) var warningOpensSettings = false
     @Published private(set) var diagnostic: String?
     @Published private(set) var lastFinishedRun: RunSummary?
     @Published var targetKm: Double {
@@ -200,6 +205,7 @@ final class RunTracker: NSObject, ObservableObject {
 
     func clearWarning() {
         warning = nil
+        warningOpensSettings = false
     }
 
     func clearNiceTry() {
@@ -211,7 +217,8 @@ final class RunTracker: NSObject, ObservableObject {
         if newMode == .outdoor {
             guard await ensureLocationAuthorization() else {
                 status = .idle
-                warning = "Location access is off. Allow it in Settings > Privacy & Security > Location Services > Jog for It."
+                warning = "Location is off for Jog for It, so outdoor runs can't be measured. A treadmill run doesn't need it."
+                warningOpensSettings = true
                 return
             }
             guard status == .requestingPermission else { return } // stopped while asking
@@ -220,7 +227,8 @@ final class RunTracker: NSObject, ObservableObject {
                 try? await manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "RunDistance")
             }
             if manager.accuracyAuthorization == .reducedAccuracy {
-                warning = "Precise Location is off, so distances will be wrong. Turn it on in Settings > Jog for It > Location."
+                warning = "Precise Location is off, so outdoor distances will be wrong."
+                warningOpensSettings = true
             }
         }
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
@@ -228,7 +236,8 @@ final class RunTracker: NSObject, ObservableObject {
         if !MotionTracker.canCountSteps {
             warning = "This iPhone can't count steps, so distance can't be checked and won't count."
         } else if MotionTracker.isDenied {
-            warning = "Motion & Fitness is off, so your steps can't be checked and distance won't count. Turn it on in Settings > Privacy & Security > Motion & Fitness."
+            warning = "Motion & Fitness is off, so your steps can't be checked and this run won't count towards unlocking."
+            warningOpensSettings = true
         }
 
         let id = RunStore.newRunID()
@@ -318,7 +327,7 @@ final class RunTracker: NSObject, ObservableObject {
         let settings = AppSettings.shared
         let line = VoiceLines.interval(cue, app: settings.nemesis, variant: intervalVariant)
         intervalVariant += 1
-        speaker.speak(line, style: settings.voiceStyle)
+        speaker.speak(line, style: settings.coachVoice)
     }
 
     private func stopIntervals() {
@@ -487,7 +496,7 @@ final class RunTracker: NSObject, ObservableObject {
         let line = VoiceLines.text(for: cue, app: settings.nemesis,
                                    remainingMeters: max(0, runTargetKm * 1000 - live), variant: coachVariant)
         coachVariant += 1
-        speaker.speak(line, style: settings.voiceStyle)
+        speaker.speak(line, style: settings.coachVoice)
     }
 
     private func checkTargets(at time: Date, notifyUser: Bool) {

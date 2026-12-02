@@ -145,9 +145,8 @@ struct LiveRunView: View {
     @ViewBuilder
     private var notices: some View {
         if let warning = tracker.warning {
-            Banner(text: warning, systemImage: "exclamationmark.triangle.fill", tint: .orange) {
-                tracker.clearWarning()
-            }
+            Banner(text: warning, systemImage: "exclamationmark.triangle.fill", tint: .orange,
+                   onClose: { tracker.clearWarning() }, opensSettings: tracker.warningOpensSettings)
         }
         if let diagnostic = tracker.diagnostic {
             Banner(text: diagnostic, systemImage: "location.slash.fill", tint: JL.red, onClose: nil)
@@ -642,16 +641,25 @@ struct Banner: View {
     let systemImage: String
     let tint: Color
     let onClose: (() -> Void)?
+    /// A refused permission: offers the app's page in Settings.
+    var opensSettings = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: systemImage)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(JL.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(text)
+                    .font(.footnote)
+                    .foregroundStyle(JL.ink)
+                if opensSettings, let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link("Open Settings", destination: url)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(JL.redText)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let onClose {
                 Button(action: onClose) {
                     Image(systemName: "xmark")
