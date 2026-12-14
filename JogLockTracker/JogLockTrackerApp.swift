@@ -17,12 +17,19 @@ struct JogLockTrackerApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var tracker = RunTracker.shared
     @StateObject private var lock = AppLock.shared
+    @StateObject private var plus = Plus.shared
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(tracker)
                 .environmentObject(lock)
+                .modifier(PlusLifecycle(plus: plus))
+                #if DEBUG
+                .sheet(isPresented: .constant(ScreenshotDemo.look == "paywall")) {
+                    PaywallView(request: PaywallRequest(feature: nil))
+                }
+                #endif
                 .tint(JL.red)
                 .preferredColorScheme(.light)
         }

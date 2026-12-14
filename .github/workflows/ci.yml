@@ -36,6 +36,19 @@ jobs:
           python Tools/test_engine.py
           python Tools/test_stepgate.py
           python Tools/test_treadmill.py
+      # The free plan's one-app limit is held only where apps are chosen:
+      # nothing that keeps or enforces the lock (the lock's own code, the
+      # Screen Time extensions, the widget) may know about Plus, so Plus
+      # ending, or a store that's down, can never lock or open anything.
+      - name: Plus stays out of the lock
+        run: |
+          if grep -rnwE "Plus|PlusAccess|ChoiceLimit|choiceLimit|addsExtras|hasPlus|LimitAsk" \
+              LockShared JogLockMonitor JogLockShield JogLockShieldAction JogLockReport ReportShared Shared \
+              JogLockWidgets JogLockTracker/AppLock.swift Packages/JogLockCore/Sources/JogLockCore/LockLedger.swift; then
+            echo "::error::The lock's code mentions Plus. The limit belongs only in the choosing screens."
+            exit 1
+          fi
+          echo "The lock's code never mentions Plus."
 
   core:
     name: Core package tests (Linux)
@@ -121,3 +134,30 @@ jobs:
             echo "$widget_fonts" | grep -q "\"$font.ttf\"" || { echo "::error::$font.ttf is not in the widget's UIAppFonts"; exit 1; }
             echo "Live Activity $font: ok"
           done
+      # Plus (RevenueCat) is linked into the app only: the extensions must
+      # never carry it, and the app must carry the SDK's privacy manifest.
+      - name: Check RevenueCat is in the app only
+        run: |
+          app=DerivedData/Build/Products/Debug-iphoneos/JogLockTracker.app
+          nm -U "$app/JogLockTracker.debug.dylib" 2>/dev/null | grep -q RevenueCat \
+            || nm -U "$app/JogLockTracker" | grep -q RevenueCat \
+            || { echo "::error::RevenueCat isn't in the app"; exit 1; }
+          for appex in "$app"/PlugIns/*.appex "$app"/Extensions/*.appex; do
+            bin="$appex/$(plutil -extract CFBundleExecutable raw "$appex/Info.plist")"
+            if nm -U "$bin" 2>/dev/null | grep -q RevenueCat; then
+              echo "::error::$(basename "$appex") carries RevenueCat"; exit 1
+            fi
+          done
+          find "$app" -name PrivacyInfo.xcprivacy | sed "s|$app/||"
+      # Release compiles code that Debug skips (no screenshot demo, no
+      # testing tools), so build it too.
+      - name: Build (Release)
+        run: >
+          xcodebuild build
+          -project JogLockTracker.xcodeproj
+          -scheme JogLockTracker
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -derivedDataPath DerivedData
+          -quiet
+          CODE_SIGNING_ALLOWED=NO

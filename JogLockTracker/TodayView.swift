@@ -214,12 +214,12 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Screen Time access is off")
                         .font(.headline)
-                    Text("iOS can't lock your apps until it's back on. Your runs still count.")
+                    Text("iOS can't lock your apps until it's back on. Your runs still count. iOS asks for access next.")
                         .font(.subheadline)
                         .opacity(0.78)
                 }
             }
-            Button("Turn it back on") {
+            Button("Continue") {
                 Task {
                     if await lock.authorize() {
                         lock.refresh(after: "access back")
@@ -333,9 +333,8 @@ struct TodayView: View {
     @ViewBuilder
     private var banners: some View {
         if let warning = tracker.warning {
-            Banner(text: warning, systemImage: "exclamationmark.triangle.fill", tint: .orange) {
-                tracker.clearWarning()
-            }
+            Banner(text: warning, systemImage: "exclamationmark.triangle.fill", tint: .orange,
+                   onClose: { tracker.clearWarning() }, opensSettings: tracker.warningOpensSettings)
         }
         if let diagnostic = tracker.diagnostic {
             Banner(text: diagnostic, systemImage: "location.slash.fill", tint: .red, onClose: nil)

@@ -31,14 +31,14 @@
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
 	<dict>
 		<key>RunDistance</key>
-		<string>Precise location is needed to measure your run distance accurately.</string>
+		<string>Jog for It needs your precise location during a run to measure how far you go. Approximate location can be hundreds of metres out.</string>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Jog for It uses your location during a run to measure how far you have jogged.</string>
+	<string>Jog for It uses your location during a run to measure the distance you cover, for example 2.4 of today's 3 km. Your route stays on this iPhone.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Jog for It counts your steps to check the distance was covered on foot, not in a car or on a bike.</string>
+	<string>Jog for It counts your steps during a run to check the distance was covered on foot, so a drive or a bike ride doesn't unlock your apps. Your steps stay on this iPhone.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Jog for It saves your run cards to Photos when you tap Save to Photos.</string>
+	<string>Jog for It adds your run cards and reels to Photos when you tap Save, for example to post them later. It never reads your photos.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIAppFonts</key>

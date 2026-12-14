@@ -9,8 +9,10 @@
 //  saved lock. Release builds (TestFlight and the App Store) don't have it.
 //
 //  Looks: onboarding (a fresh install), locked (1.6 of 2.5 km run today),
-//  unlocked (today's target met), runs (that tab, target met) and lock (that
-//  tab, 1.6 km run). The workflow sets the time zone so it's morning.
+//  unlocked (today's target met), runs (that tab, target met), lock (that
+//  tab, 1.6 km run) and paywall (Jog for It Plus at its prices, for App Store
+//  Connect's review screenshot, from a stand-in store). The workflow sets the
+//  time zone so it's morning.
 //
 
 import Foundation
@@ -51,7 +53,8 @@ enum ScreenshotDemo {
         rules.dailyMeters = targetMeters
         var state = LockState(now: now, rules: rules)
         state.enabled = true
-        state.websites = ["instagram.com", "tiktok.com", "youtube.com", "x.com"]
+        // Made-up sites: App Store screenshots mustn't show other apps' names.
+        state.websites = ["feed.example", "clips.example", "news.example", "chat.example"]
         _ = state.ledger.credit(run: "demo-today", countedMeters: todayMeters, rules: rules, at: now)
         return state
     }

@@ -5,7 +5,8 @@
 //  Websites typed in by name, for the ones Screen Time's picker doesn't
 //  list. Locked with the apps in Safari and other browsers. While the apps
 //  are locked, sites can be added but not removed. From Tilawah Key's typed
-//  websites (K10).
+//  websites (K10). Adding them is part of Plus; sites already saved stay
+//  locked, and can be removed, with or without it.
 //
 
 import JogLockCore
@@ -13,8 +14,10 @@ import SwiftUI
 
 struct WebsitesView: View {
     @EnvironmentObject private var lock: AppLock
+    @ObservedObject private var plus = Plus.shared
     @State private var typing = ""
     @State private var error: String?
+    @State private var paywall: PaywallRequest?
     @FocusState private var typingFocused: Bool
 
     var body: some View {
@@ -23,28 +26,10 @@ struct WebsitesView: View {
                 Text("Sites you type here are blocked in Safari and other browsers until you've run, subdomains too: instagram.com covers m.instagram.com.")
                     .font(.subheadline)
                     .foregroundStyle(JL.ink2)
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel("Website")
-                    HStack(spacing: 10) {
-                        TextField("e.g. youtube.com", text: $typing)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                            .submitLabel(.done)
-                            .focused($typingFocused)
-                            .onSubmit(add)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 52)
-                            .background(JL.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        Button("Add", action: add)
-                            .buttonStyle(JLSmallButtonStyle(fill: JL.ink, text: JL.paper))
-                            .disabled(typing.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                    if let error {
-                        Text(error)
-                            .font(.footnote)
-                            .foregroundStyle(JL.redText)
-                    }
+                if plus.choiceLimit != nil {
+                    inPlus
+                } else {
+                    adding
                 }
                 if !lock.websites.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
@@ -77,8 +62,58 @@ struct WebsitesView: View {
         .jlScreen()
         .navigationTitle("Websites")
         .navigationBarTitleDisplayMode(.inline)
+        .paywall($paywall)
         .onAppear {
-            typingFocused = lock.websites.isEmpty
+            typingFocused = lock.websites.isEmpty && plus.choiceLimit == nil
+        }
+    }
+
+    /// The free plan locks one app, and no websites.
+    private var inPlus: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Websites are part of Plus")
+                    .font(.headline)
+                Spacer()
+                PlusBadge()
+            }
+            Text("The free plan locks one app. Plus locks as many apps, categories and websites as you like.")
+                .font(.subheadline)
+                .foregroundStyle(JL.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Get Plus") {
+                paywall = PaywallRequest(feature: .apps)
+            }
+            .buttonStyle(JLSmallButtonStyle(fill: JL.ink, text: JL.paper))
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(JL.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var adding: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel("Website")
+            HStack(spacing: 10) {
+                TextField("e.g. youtube.com", text: $typing)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .submitLabel(.done)
+                    .focused($typingFocused)
+                    .onSubmit(add)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 52)
+                    .background(JL.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Button("Add", action: add)
+                    .buttonStyle(JLSmallButtonStyle(fill: JL.ink, text: JL.paper))
+                    .disabled(typing.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            if let error {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(JL.redText)
+            }
         }
     }
 

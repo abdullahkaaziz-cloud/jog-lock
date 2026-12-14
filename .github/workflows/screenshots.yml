@@ -65,7 +65,7 @@ jobs:
           echo "App time zone: $tz"
           export SIMCTL_CHILD_TZ="$tz"
           n=1
-          for look in onboarding locked unlocked runs lock; do
+          for look in onboarding locked unlocked runs lock paywall; do
             xcrun simctl terminate "$UDID" "$bundle" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$bundle" -demoLook "$look"
             sleep 15

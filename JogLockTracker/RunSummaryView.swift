@@ -16,6 +16,7 @@ struct RunSummaryView: View {
 
     @EnvironmentObject private var lock: AppLock
     @ObservedObject private var shoes = ShoeStore.shared
+    @ObservedObject private var plus = Plus.shared
     @State private var segments: [[Coordinate]] = []
     @State private var files: [URL] = []
     @State private var sharing = false
@@ -129,7 +130,7 @@ struct RunSummaryView: View {
                 stat(run.steps.map { $0.formatted() } ?? "--", "steps")
             }
             counted
-            if let shoe = shoes.rack.shoes.first(where: { $0.runs[run.id] != nil }) {
+            if plus.addsExtras, let shoe = shoes.rack.shoes.first(where: { $0.runs[run.id] != nil }) {
                 NavigationLink {
                     ShoesView()
                 } label: {

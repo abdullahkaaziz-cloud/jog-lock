@@ -339,6 +339,8 @@ enum ReelMaker {
 struct ReelButton: View {
     let run: RunSummary
     @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var plus = Plus.shared
+    @State private var paywall: PaywallRequest?
     @State private var making = false
     @State private var progress = 0.0
     @State private var reel: Reel?
@@ -351,19 +353,29 @@ struct ReelButton: View {
 
     var body: some View {
         Button {
-            Task { await make() }
+            if plus.addsExtras {
+                Task { await make() }
+            } else {
+                paywall = PaywallRequest(feature: .reels)
+            }
         } label: {
             if making {
                 ProgressView(value: progress)
                     .tint(JL.ink)
                     .padding(.horizontal, 8)
             } else {
-                Text("Make a reel")
-                    .font(.body.weight(.bold))
+                HStack(spacing: 6) {
+                    Text("Make a reel")
+                        .font(.body.weight(.bold))
+                    if !plus.addsExtras {
+                        PlusBadge()
+                    }
+                }
             }
         }
         .buttonStyle(.jlOutlineWide)
         .disabled(making)
+        .paywall($paywall)
         .sheet(item: $reel) { reel in
             ReelPreview(url: reel.url)
         }

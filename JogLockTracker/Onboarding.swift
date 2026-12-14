@@ -2,18 +2,26 @@
 //  Onboarding.swift
 //  JogLockTracker
 //
-//  The first launch: what Jog Lock does, which apps to lock, how far to run
-//  for them, the permissions it needs and why, and a summary before the
-//  apps lock. Nothing locks until LOCK MY APPS. People who already use Jog
-//  Lock never see it.
+//  The first launch: what Jog for It does, Screen Time (the one permission
+//  asked for here), which apps to lock, how far to run for them, and a
+//  summary before the apps lock. Nothing locks until LOCK MY APPS. People who
+//  already use the app never see it.
+//
+//  The free plan locks one app: a pick past it asks which to keep, with no
+//  Plus offer here (Plus is never offered in the first run, as Tilawah Key
+//  learned under guideline 4.3).
+//
+//  App Review guideline 5.1.1(iv): the page before iOS's Screen Time request
+//  has one button, Continue, which always opens the request; no skip, back
+//  or close, and no word on what to answer. Refused, the app carries on and
+//  says once what doesn't work. Location and Motion & Fitness are asked for
+//  in context, when the first outdoor run starts (RunTracker).
 //
 
-import CoreLocation
-import CoreMotion
 import FamilyControls
 import JogLockCore
+import ManagedSettings
 import SwiftUI
-import UserNotifications
 
 /// Whether the first-launch steps still need showing.
 enum Onboarding {
@@ -45,17 +53,24 @@ struct OnboardingView: View {
 
     @EnvironmentObject private var lock: AppLock
     @EnvironmentObject private var tracker: RunTracker
-    @StateObject private var permissions = PermissionStatus()
+    @ObservedObject private var plus = Plus.shared
     @State private var page = Page.welcome
+    /// Screen Time was refused on its page: said once, on the next one.
+    @State private var screenTimeRefused = false
+    @State private var asking = false
     @State private var selection = FamilyActivitySelection()
+    /// What Screen Time's picker shows: taken as the selection unless it
+    /// goes past the free plan, which asks first.
+    @State private var draft = FamilyActivitySelection()
     @State private var picking = false
+    @State private var limitAsk: LimitAsk?
     @State private var km = 3.0
     @State private var restDays: Set<Int> = []
     @State private var fiveK = false
     @State private var editingWebsites = false
 
     private enum Page: Int, CaseIterable {
-        case welcome, apps, distance, permissions, ready
+        case welcome, screenTime, apps, distance, ready
     }
 
     var body: some View {
@@ -66,9 +81,9 @@ struct OnboardingView: View {
             Group {
                 switch page {
                 case .welcome: welcome
+                case .screenTime: screenTime
                 case .apps: apps
                 case .distance: distance
-                case .permissions: permissionsPage
                 case .ready: ready
                 }
             }
@@ -78,7 +93,18 @@ struct OnboardingView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
         .background(JL.paper.ignoresSafeArea())
-        .familyActivityPicker(isPresented: $picking, selection: $selection)
+        .familyActivityPicker(isPresented: $picking, selection: $draft)
+        .onChange(of: picking) { _, isOpen in
+            if !isOpen {
+                pickerClosed(with: draft)
+            }
+        }
+        .sheet(item: $limitAsk) { ask in
+            ChoiceLimitSheet(ask: ask, offersPlus: false, keep: { app in
+                selection = LimitAsk.only(app)
+                limitAsk = nil
+            }, getPlus: {}, close: { limitAsk = nil })
+        }
         .sheet(isPresented: $editingWebsites) {
             NavigationStack {
                 WebsitesView()
@@ -102,12 +128,14 @@ struct OnboardingView: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            Button {
-                go(Page(rawValue: page.rawValue - 1) ?? .welcome)
-            } label: {
-                Image(systemName: "chevron.left")
+            if let back = previous {
+                Button {
+                    go(back)
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .buttonStyle(.jlRound)
             }
-            .buttonStyle(.jlRound)
             HStack(spacing: 6) {
                 ForEach(1..<Page.allCases.count, id: \.self) { step in
                     Capsule()
@@ -116,8 +144,18 @@ struct OnboardingView: View {
                 }
             }
         }
+        .frame(minHeight: 44)
         .padding(.top, 8)
         .padding(.bottom, 20)
+    }
+
+    /// Where back goes: never onto the page that asks iOS for Screen Time.
+    private var previous: Page? {
+        switch page {
+        case .welcome, .screenTime, .apps: nil
+        case .distance: lock.isAuthorized ? .apps : nil
+        case .ready: .distance
+        }
     }
 
     // MARK: - Welcome
@@ -130,7 +168,7 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 30)
             TrackView(progress: 0.72) {
-                Image(systemName: "lock.fill")
+                Image(systemName: "figure.run")
                     .font(.system(size: 30, weight: .bold))
                     .foregroundStyle(JL.paper)
                     .frame(width: 76, height: 76)
@@ -158,7 +196,7 @@ struct OnboardingView: View {
                 .padding(.top, 16)
             Spacer(minLength: 20)
             Button("Get started") {
-                go(.apps)
+                go(lock.isAuthorized ? .apps : .screenTime)
             }
             .buttonStyle(.jlPrimary)
             Text("Built on Apple's Screen Time. Your runs stay on your phone.")
@@ -182,6 +220,40 @@ struct OnboardingView: View {
     }
 
     // MARK: - Apps
+
+    // MARK: - Screen Time
+
+    /// Before iOS's Screen Time request: what it's for and that iOS asks
+    /// next, and one button that always asks.
+    private var screenTime: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Locked by Apple's Screen Time")
+                .font(.jlHeading(30, relativeTo: .largeTitle))
+            VStack(alignment: .leading, spacing: 14) {
+                point("lock.fill", "Jog for It uses Screen Time to lock the apps you pick and open them again when you've run. Only iOS knows which apps they are.")
+                point("bell.fill", "Notifications tell you when your apps open, and let a locked app's Run now button bring you here.")
+            }
+            Text("iOS asks for Screen Time access next, then for notifications.")
+                .font(.subheadline)
+                .foregroundStyle(JL.ink2)
+            Spacer(minLength: 0)
+            Button("Continue") {
+                guard !asking else { return }
+                asking = true
+                Task {
+                    let allowed = await lock.authorize()
+                    asking = false
+                    if allowed {
+                        go(.apps)
+                    } else {
+                        screenTimeRefused = true
+                        go(.distance)
+                    }
+                }
+            }
+            .buttonStyle(.jlPrimary)
+        }
+    }
 
     private var picked: Int {
         selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count
@@ -208,36 +280,33 @@ struct OnboardingView: View {
                     FlowNames(selection: selection)
                 } else {
                     Button(action: choose) {
-                        Label("Choose apps", systemImage: "apps.iphone")
+                        Label(plus.choiceLimit == nil ? "Choose apps" : "Choose an app", systemImage: "apps.iphone")
                     }
                     .buttonStyle(.jlInk)
                 }
-                Rectangle()
-                    .fill(Color(hex: 0xEDE7DB))
-                    .frame(height: 1)
-                HStack(spacing: 12) {
-                    Image(systemName: "globe")
-                        .frame(width: 28, height: 28)
-                        .background(JL.sand, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Websites")
-                            .font(.headline)
-                        Text(lock.websites.isEmpty ? "The ones the list doesn't have" : lock.websites.joined(separator: ", "))
-                            .font(.subheadline)
-                            .foregroundStyle(JL.ink2)
-                            .lineLimit(1)
-                    }
-                    Spacer()
-                    Button("Add") {
-                        editingWebsites = true
-                    }
-                    .buttonStyle(.jlSmall)
+                if plus.choiceLimit == nil {
+                    Rectangle()
+                        .fill(Color(hex: 0xEDE7DB))
+                        .frame(height: 1)
+                    websitesRow
                 }
             }
             .padding(16)
             .background(JL.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            if plus.choiceLimit != nil {
+                Label {
+                    Text("The free plan locks one app at a time. You can lock more with Plus later, from the Lock tab.")
+                } icon: {
+                    Image(systemName: "1.circle.fill")
+                        .foregroundStyle(JL.redText)
+                }
+                .font(.subheadline)
+                .foregroundStyle(JL.ink2)
+            }
             Label {
-                Text("You can add apps any time. Removing them, or turning the lock off, waits until you've run.")
+                Text(plus.choiceLimit == nil
+                     ? "You can add apps any time. Removing them, or turning the lock off, waits until you've run."
+                     : "Once it's locked, changing it or turning the lock off waits until you've run.")
             } icon: {
                 Image(systemName: "lock.fill")
                     .foregroundStyle(JL.redText)
@@ -249,23 +318,48 @@ struct OnboardingView: View {
                 go(.distance)
             }
             .buttonStyle(.jlPrimary)
-            .disabled(picked == 0 && lock.websites.isEmpty)
-            if picked == 0 && lock.websites.isEmpty {
-                Button("Skip for now") {
-                    go(.distance)
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(JL.ink2)
-                .frame(maxWidth: .infinity)
-            }
         }
     }
 
+    private var websitesRow: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "globe")
+                .frame(width: 28, height: 28)
+                .background(JL.sand, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Websites")
+                    .font(.headline)
+                Text(lock.websites.isEmpty ? "The ones the list doesn't have" : lock.websites.joined(separator: ", "))
+                    .font(.subheadline)
+                    .foregroundStyle(JL.ink2)
+                    .lineLimit(1)
+            }
+            Spacer()
+            Button("Add") {
+                editingWebsites = true
+            }
+            .buttonStyle(.jlSmall)
+        }
+    }
+
+    /// Screen Time's picker. This page only follows Screen Time allowed.
     private func choose() {
-        Task {
-            guard await lock.authorize() else { return }
-            permissions.refresh()
-            picking = true
+        guard lock.isAuthorized else { return }
+        draft = selection
+        picking = true
+    }
+
+    /// What the picker closed with: taken, unless it's past the free plan,
+    /// which asks which app to keep once the picker has gone.
+    private func pickerClosed(with new: FamilyActivitySelection) {
+        guard let ask = LimitAsk.check(new, typed: [], saved: FamilyActivitySelection(), savedTyped: [],
+                                       locked: false, limit: plus.choiceLimit) else {
+            selection = new
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            limitAsk = ask
         }
     }
 
@@ -273,6 +367,17 @@ struct OnboardingView: View {
 
     private var distance: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if screenTimeRefused && !lock.isAuthorized {
+                Label {
+                    Text("Without Screen Time, Jog for It can track your runs but can't lock apps. You can turn it on later from the Lock tab.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .font(.subheadline)
+                .padding(12)
+                .background(JL.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
             Text("How far for your apps back?")
                 .font(.jlHeading(30, relativeTo: .largeTitle))
             if fiveK {
@@ -290,7 +395,7 @@ struct OnboardingView: View {
                 VStack(spacing: 6) {
                     HStack {
                         Button {
-                            km = max(0.5, km - 0.5)
+                            km = km > 0.5 ? km - 0.5 : 0.2
                         } label: {
                             Image(systemName: "minus")
                         }
@@ -304,13 +409,14 @@ struct OnboardingView: View {
                         }
                         Spacer()
                         Button {
-                            km = min(20, km + 0.5)
+                            km = km < 0.5 ? 0.5 : min(20, km + 0.5)
                         } label: {
                             Image(systemName: "plus")
                         }
                         .buttonStyle(JLRoundButtonStyle(size: 52))
                     }
-                    Text("a day · about \(Int((km * 6.5 / 5).rounded()) * 5) minutes at an easy pace")
+                    Text(km < 1 ? "a day · a few minutes, walking is fine"
+                         : "a day · about \(Int((km * 6.5 / 5).rounded()) * 5) minutes at an easy pace")
                         .font(.subheadline)
                         .foregroundStyle(JL.ink2)
                 }
@@ -364,91 +470,9 @@ struct OnboardingView: View {
             .buttonStyle(.plain)
             Spacer(minLength: 0)
             Button("Continue") {
-                permissions.refresh()
-                go(.permissions)
-            }
-            .buttonStyle(.jlPrimary)
-        }
-    }
-
-    // MARK: - Permissions
-
-    private var permissionsPage: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("So it can tell a run from a ride")
-                    .font(.jlHeading(30, relativeTo: .largeTitle))
-                Text("iOS asks for each one. You can change them later in Settings.")
-                    .font(.body)
-                    .foregroundStyle(JL.ink2)
-            }
-            JLList {
-                permission("lock.fill", "Screen Time", "Locks and unlocks your apps.", done: lock.isAuthorized) {
-                    Task {
-                        _ = await lock.authorize()
-                        permissions.refresh()
-                    }
-                }
-                permission("location.fill", "Location", "Measures your run, only while you're running.",
-                           done: permissions.location) {
-                    permissions.askLocation()
-                }
-                permission("figure.walk", "Motion & Fitness", "Counts your steps, so car and bike trips don't count.",
-                           done: permissions.motion) {
-                    permissions.askMotion()
-                }
-                permission("bell.fill", "Notifications · optional", "When you've unlocked, and when your buddy runs.",
-                           done: permissions.notifications, isLast: true) {
-                    permissions.askNotifications()
-                }
-            }
-            Text("Your runs, your route and the apps you lock stay on your phone.")
-                .font(.subheadline)
-                .foregroundStyle(JL.ink2)
-            Spacer(minLength: 0)
-            Button("Continue") {
                 go(.ready)
             }
             .buttonStyle(.jlPrimary)
-        }
-        .onAppear {
-            permissions.refresh()
-        }
-    }
-
-    private func permission(_ symbol: String, _ title: String, _ detail: String, done: Bool, isLast: Bool = false,
-                            ask: @escaping () -> Void) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(JL.redText)
-                    .frame(width: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.headline)
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(JL.ink2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if done {
-                    Label("Done", systemImage: "checkmark")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(JL.ink2)
-                } else {
-                    Button("Allow", action: ask)
-                        .buttonStyle(JLSmallButtonStyle(fill: JL.ink, text: JL.paper))
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            if !isLast {
-                Rectangle()
-                    .fill(Color(hex: 0xEDE7DB))
-                    .frame(height: 1)
-                    .padding(.leading, 60)
-            }
         }
     }
 
@@ -560,54 +584,5 @@ private struct FlowNames: View {
                 .background(JL.sand, in: Capsule())
             }
         }
-    }
-}
-
-/// Location, motion and notification permissions, for the onboarding's
-/// checklist. Each is asked for only when its Allow button is tapped.
-@MainActor
-final class PermissionStatus: NSObject, ObservableObject, CLLocationManagerDelegate {
-    @Published private(set) var location = false
-    @Published private(set) var motion = false
-    @Published private(set) var notifications = false
-    private let manager = CLLocationManager()
-    private let activity = CMMotionActivityManager()
-
-    override init() {
-        super.init()
-        manager.delegate = self
-        refresh()
-    }
-
-    func refresh() {
-        let status = manager.authorizationStatus
-        location = status == .authorizedWhenInUse || status == .authorizedAlways
-        motion = CMMotionActivityManager.authorizationStatus() == .authorized
-        Task {
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            notifications = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        }
-    }
-
-    func askLocation() {
-        manager.requestWhenInUseAuthorization()
-    }
-
-    func askMotion() {
-        guard CMMotionActivityManager.isActivityAvailable() else { return }
-        activity.queryActivityStarting(from: Date().addingTimeInterval(-60), to: Date(), to: .main) { [weak self] _, _ in
-            Task { @MainActor in self?.refresh() }
-        }
-    }
-
-    func askNotifications() {
-        Task {
-            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            refresh()
-        }
-    }
-
-    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in self.refresh() }
     }
 }

@@ -1,0 +1,114 @@
+--- a/Sources/Caching/FileRepository.swift
++++ b/Sources/Caching/FileRepository.swift
+@@ -32,7 +32,7 @@
+     ///   - networkService: A service capable of fetching data from a URL
+     ///   - fileManager: A service capable of storing data and returning the URL where that stored data exists
+     init(
+-        networkService: SimpleNetworkServiceType = URLSession.shared,
++        networkService: SimpleNetworkServiceType = LocalNetworkGate.sharedSession, // Qur'an Focus (D105)
+         fileManager: LargeItemCacheType = FileManager.default,
+         basePath: String = FileRepository.defaultBasePath
+     ) {
+@@ -53,7 +53,7 @@
+     /// Create a file repository
+     @_spi(Internal) public convenience init() {
+         self.init(
+-            networkService: URLSession.shared,
++            networkService: LocalNetworkGate.sharedSession, // Qur'an Focus (D105)
+             fileManager: FileManager.default
+         )
+     }
+--- a/Sources/Networking/HTTPClient/HTTPClient.swift
++++ b/Sources/Networking/HTTPClient/HTTPClient.swift
+@@ -66,6 +66,7 @@
+         config.timeoutIntervalForRequest = networkTimeout.timeoutInterval
+         config.timeoutIntervalForResource = networkTimeout.timeoutInterval
+         config.urlCache = nil // We implement our own caching with `ETagManager`.
++        LocalNetworkGate.apply(to: config) // Qur'an Focus (D105)
+         self.session = URLSession(configuration: config,
+                                   delegate: RedirectLoggerSessionDelegate(),
+                                   delegateQueue: nil)
+@@ -143,7 +144,7 @@
+             headers["X-Platform-Flavor-Version"] = platformFlavorVersion
+         }
+ 
+-        if let idfv = self.systemInfo.identifierForVendor {
++        if LocalNetworkGate.sendsVendorIdentifier, let idfv = self.systemInfo.identifierForVendor { // Qur'an Focus (D105)
+             headers["X-Apple-Device-Identifier"] = idfv
+         }
+ 
+--- a/Sources/Networking/RemoteConfigBlobDownloader.swift
++++ b/Sources/Networking/RemoteConfigBlobDownloader.swift
+@@ -45,6 +45,7 @@
+         // Blobs are content-addressed and cached by `RemoteConfigBlobStore`, so an HTTP cache would only
+         // duplicate them on disk.
+         configuration.urlCache = nil
++        LocalNetworkGate.apply(to: configuration) // Qur'an Focus (D105)
+         return configuration
+     }
+ 
+--- a/Sources/Networking/SourceHealthChecker.swift
++++ b/Sources/Networking/SourceHealthChecker.swift
+@@ -50,6 +50,7 @@
+         configuration.timeoutIntervalForRequest = Self.requestTimeout
+         configuration.timeoutIntervalForResource = Self.requestTimeout
+         configuration.urlCache = nil
++        LocalNetworkGate.apply(to: configuration) // Qur'an Focus (D105)
+         self.session = URLSession(configuration: configuration)
+         self.internalSettings = internalSettings
+         self.dateProvider = dateProvider
+--- a/Sources/Paywalls/PaywallCacheWarming.swift
++++ b/Sources/Paywalls/PaywallCacheWarming.swift
+@@ -361,6 +361,7 @@
+             configuration: {
+                 let configuration: URLSessionConfiguration = .default
+                 configuration.urlCache = PaywallCacheWarming.urlCache
++                LocalNetworkGate.apply(to: configuration) // Qur'an Focus (D105)
+                 return configuration
+             }()
+         )
+--- a/Sources/Paywalls/PaywallFontManagerType.swift
++++ b/Sources/Paywalls/PaywallFontManagerType.swift
+@@ -115,7 +115,7 @@
+ 
+     init(
+         fileManager: FontsFileManaging = DefaultFontFileManager(),
+-        session: FontDownloadSession = URLSession.shared,
++        session: FontDownloadSession = LocalNetworkGate.sharedSession, // Qur'an Focus (D105)
+         registrar: FontRegistrar = SystemFontRegistry()
+     ) {
+         self.fileManager = fileManager
+--- a/Sources/Misc/LocalNetworkGate.swift
++++ b/Sources/Misc/LocalNetworkGate.swift
+@@ -0,0 +1,31 @@
++//
++//  LocalNetworkGate.swift
++//
++//  Qur'an Focus's change to the vendored SDK (F1, D105; Vendor/RevenueCat/VENDORED.md), not upstream's.
++//
++
++import Foundation
++
++/// A place for the app to stand in front of every request the SDK makes. The app sets `protocolClasses` once, before it
++/// configures the SDK, and each URL session the SDK builds puts them before the system's. Left empty, nothing changes.
++public enum LocalNetworkGate {
++
++    /// `URLProtocol` subclasses consulted first, by every session the SDK makes.
++    public nonisolated(unsafe) static var protocolClasses: [AnyClass] = []
++
++    /// Whether the SDK adds the iPhone's vendor identifier to the headers of every request, as upstream's does. The app turns
++    /// it off: a receipt and the SDK's random ID are all RevenueCat needs.
++    public nonisolated(unsafe) static var sendsVendorIdentifier = true
++
++    static func apply(to configuration: URLSessionConfiguration) {
++        configuration.protocolClasses = Self.protocolClasses + (configuration.protocolClasses ?? [])
++    }
++
++    /// In place of `URLSession.shared` for what the SDK fetches without building a session of its own.
++    static let sharedSession: URLSession = {
++        let configuration = URLSessionConfiguration.ephemeral
++        Self.apply(to: configuration)
++        return URLSession(configuration: configuration)
++    }()
++
++}

@@ -19,3 +19,6 @@ __pycache__/
 # Local run logs (may contain real GPS tracks; only commit anonymised fixtures)
 runs/
 *.local.jsonl
+
+# RevenueCat's public SDK key for Jog for It Plus (bundled from here when present; never committed)
+JogLockTracker/Secrets/
