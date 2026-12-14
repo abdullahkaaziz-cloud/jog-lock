@@ -2,7 +2,9 @@
 //  PaywallView.swift
 //  JogLockTracker
 //
-//  Jog for It Plus: what it adds, the two plans as the App Store prices them
+//  Jog for It Plus: what it adds (every app, category and website to lock,
+//  where the free plan locks one app; run-only apps; and more for your
+//  runs), the two plans as the App Store prices them
 //  for this person, and the terms Apple asks for (guideline 3.1.2): the plan
 //  and its length, the billed price as the biggest price on screen, the free
 //  week and what follows it, how to cancel, Restore, Terms of Use and the
@@ -31,10 +33,10 @@ struct PaywallView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Train, not just unlock.")
+                        Text("Lock every app. Run better.")
                             .font(.jlHeading(28, relativeTo: .largeTitle))
                             .tracking(-0.3)
-                        Text("Your apps unlock with or without Plus. Plus makes the running better.")
+                        Text("Free locks one app, and running and unlocking are always free. Plus locks as many as you like, and adds to every run.")
                             .font(.body)
                             .foregroundStyle(JL.ink2)
                     }
@@ -209,7 +211,7 @@ struct PaywallView: View {
                     ProgressView()
                         .tint(JL.card)
                 } else {
-                    Text(plus.offer?.trial == true ? "Start free trial" : "Start Plus")
+                    Text(plus.offer?.trial == true ? "Start 7-day free trial" : "Start Plus")
                 }
             }
             .buttonStyle(JLPrimaryButtonStyle(height: 54))

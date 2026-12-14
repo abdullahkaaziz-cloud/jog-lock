@@ -86,11 +86,11 @@ struct PlusCard: View {
                                 .font(.jlHeading(12))
                                 .tracking(2)
                                 .foregroundStyle(Color(hex: 0xFF8A73))
-                            Text("Coach voices, splits and reels")
+                            Text(plus.lapsed ? "Plus has ended" : "Lock every app you want")
                                 .font(.headline)
                             Text(plus.offer?.trial == true
-                                 ? "Try it free for 7 days. The lock stays free."
-                                 : "The lock stays free. Plus adds to your runs.")
+                                 ? "And coach voices, splits and reels. Try it free for 7 days."
+                                 : "And coach voices, splits and reels. Free locks one app.")
                                 .font(.subheadline)
                                 .foregroundStyle(Color(hex: 0xCFC6B6))
                         }

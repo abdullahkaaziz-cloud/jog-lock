@@ -3,16 +3,19 @@
 //  JogLockTracker
 //
 //  Jog for It Plus on this iPhone: what the App Store says a person has, the
-//  paywall's offer, purchases and restores. Plus adds coach voices, splits,
-//  the month in review, reels and shoe mileage, and nothing else: the lock,
-//  runs, distance and unlocking never ask it anything, so a store that's
-//  slow, offline or failing can never keep an app locked. Without the store
-//  in the build there's no Plus, and nothing is limited.
+//  paywall's offer, purchases and restores. The free plan locks one app at a
+//  time; Plus lets more be chosen (apps, categories and websites), and adds
+//  run-only apps, coach voices, splits, the month in review, reels and shoe
+//  mileage. The limit is held only where apps are chosen (`choiceLimit`):
+//  the lock, runs, distance and unlocking never ask Plus anything, so a store
+//  that's slow, offline or failing can never keep an app locked or open one.
+//  Without the store in the build there's no Plus, and nothing is limited.
 //
 
 import Foundation
 import JogLockCore
 import SwiftUI
+import UserNotifications
 
 /// What the app asks of the App Store and RevenueCat (`AppStorePlusStore`),
 /// so it can also run with a stand-in.
@@ -27,12 +30,14 @@ protocol PlusStoring: Sendable {
 /// What Plus adds, and where a paywall was opened from: that one goes first
 /// in its list.
 enum PlusFeature: String, CaseIterable, Identifiable {
-    case voices, splits, review, reels, shoes
+    case apps, runOnly, voices, splits, review, reels, shoes
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .apps: "Every app, category and website"
+        case .runOnly: "Run-only apps"
         case .voices: "Coach voices"
         case .splits: "Kilometre splits"
         case .review: "Your month in review"
@@ -43,6 +48,8 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
+        case .apps: "Lock as many as you like. Free locks one app."
+        case .runOnly: "A podcast or music app that opens only while you run."
         case .voices: "Chipmunk, Robot and Movie trailer."
         case .splits: "See how every kilometre went."
         case .review: "Your kilometres, longest run and streak."
@@ -53,6 +60,8 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .apps: "square.grid.2x2.fill"
+        case .runOnly: "headphones"
         case .voices: "speaker.wave.2.fill"
         case .splits: "chart.bar.fill"
         case .review: "calendar"
@@ -113,6 +122,11 @@ final class Plus: ObservableObject {
     /// Plus was had on this iPhone and has ended, for this Apple Account.
     var lapsed: Bool { access == .free && memory.hadPlus && offer?.trial != true }
 
+    /// How much may be chosen to lock (nil: as much as Screen Time allows).
+    /// Given only to the screens where apps are chosen; nothing that reads or
+    /// enforces the lock ever sees it.
+    var choiceLimit: ChoiceLimit? { addsExtras ? nil : .free }
+
     /// Once, as the app starts: asks the store, then listens for changes.
     func begin() {
         guard let store, watching == nil else { return }
@@ -140,6 +154,7 @@ final class Plus: ObservableObject {
 
     private func apply(_ next: PlusAccess) {
         access = next
+        scheduleReminder()
         var updated = memory
         updated.note(next)
         guard updated != memory else { return }
@@ -147,6 +162,42 @@ final class Plus: ObservableObject {
         if let data = try? JSONEncoder().encode(updated) {
             UserDefaults.standard.set(data, forKey: Self.memoryKey)
         }
+    }
+
+    // MARK: - The free week's reminder
+
+    /// One local notification, a day before a free week that will renew turns
+    /// into the plan, and none otherwise. Sent only if notifications are
+    /// already allowed: it never asks for them. Replaces the one before it.
+    private func scheduleReminder() {
+        let date = PlusReminder.fireDate(for: access, now: Date())
+        let plan = access.subscription?.plan
+        Task {
+            if date != nil, offer == nil {
+                await loadOffer()
+            }
+            let price = plan.flatMap { offer?.option($0).price }
+            await Self.apply(reminder: date, plan: plan, price: price)
+        }
+    }
+
+    private static func apply(reminder date: Date?, plan: PlusPlan?, price: String?) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [PlusReminder.identifier])
+        guard let date, let plan else { return }
+        let status = await center.notificationSettings().authorizationStatus
+        guard status == .authorized || status == .provisional else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Your free week of Plus ends tomorrow"
+        let billed = price.map { plan == .yearly ? "\($0) a year" : "\($0) a month" }
+        content.body = (billed.map { "Then it's \($0)" } ?? "Then your plan starts")
+            + " unless you cancel in Settings → your name → Subscriptions."
+        content.sound = .default
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        let request = UNNotificationRequest(
+            identifier: PlusReminder.identifier, content: content,
+            trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+        try? await center.add(request)
     }
 
     func loadOffer() async {

@@ -4,6 +4,14 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- **The free plan locks one app at a time** (build 1.0 (4)), as Tilawah Key was approved with on 14 Dec 2026. Plus locks as many apps as Screen Time allows, whole categories and websites, and adds run-only apps, on top of the coach voices, splits, the month in review, reels and shoe mileage. Running, distance checks, unlocking, banked minutes, borrowing, plans, lock buddies and time on apps stay free. The limit is held only where apps are chosen (`ChoiceLimit`): a pick past one app asks which to keep, or offers Plus; the first run asks which to keep but never offers Plus; a choice saved before stands; while locked, a pick can only add. Plus ending opens nothing and locks nothing new: the Lock tab asks, after the day's run, which app to keep. CI checks the lock's code never mentions Plus.
+- **The lowest daily target is 0.2 km**, so it can be walked indoors.
+- **A reminder the day before a free week turns paid**, with the price, if notifications are allowed.
+- **The paywall** leads with every app, category and website; its button says "Start 7-day free trial".
+- **The first screen** shows a runner on the track instead of a padlock.
+
 ### Added
 
 - **Jog for It Plus** (build 1.0 (3)): £3.99 a month or £24.99 a year, 7 days free for a new Apple Account. Plus adds the Chipmunk, Robot and Movie trailer coach voices, kilometre splits, the month in review, run reels and shoe mileage. Everything the lock does stays free (App Review guideline 4.10), and the lock, runs and unlocking never ask about Plus. The paywall opens only from a Plus feature or Settings' Plus card, never in onboarding or after an unlock, and shows what Apple asks for: the plan and its length, the billed price biggest, the free week, how to cancel, Restore, Terms of Use and Privacy.

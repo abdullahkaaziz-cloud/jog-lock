@@ -26,8 +26,8 @@ struct PlanView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     option(.daily, "Every day", "The same distance each day.") {
-                        stepper(dailyKm, unit: "KM", down: { dailyKm = max(0.25, dailyKm - 0.25) },
-                                up: { dailyKm = min(20, dailyKm + 0.25) })
+                        stepper(dailyKm, unit: "KM", down: { dailyKm = dailyKm > 0.25 ? max(0.25, dailyKm - 0.25) : 0.2 },
+                                up: { dailyKm = dailyKm < 0.25 ? 0.25 : min(20, dailyKm + 0.25) })
                         restDays
                     }
                     option(.weekly, "Each week", "A weekly total, on any days you like.") {
@@ -155,7 +155,7 @@ struct PlanView: View {
             .buttonStyle(.jlRound)
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value.truncatingRemainder(dividingBy: 0.5) == 0 ? String(format: "%.1f", value) : String(format: "%.2f", value))
+                Text(abs(value * 10 - (value * 10).rounded()) < 0.001 ? String(format: "%.1f", value) : String(format: "%.2f", value))
                     .jlNumber(48)
                 Text(unit)
                     .font(.jlHeading(18))

@@ -94,4 +94,15 @@ struct PlusAccessTests {
                              started: true))
         #expect(!rule.allows(url: URL(string: "http://api.revenuecat.com/v1/receipts"), method: "POST", started: true))
     }
+
+    @Test func theFreeWeekReminderComesADayBeforeItTurnsPaid() {
+        let trial = Self.sub(in: 5, trial: true)
+        #expect(PlusReminder.fireDate(for: .trial(trial), now: Self.now)
+            == trial.expires.addingTimeInterval(-Self.day))
+        // Cancelled, there's nothing to warn about; nor for a paid plan, or once the day before has passed.
+        #expect(PlusReminder.fireDate(for: .trial(Self.sub(in: 5, trial: true, renews: false)), now: Self.now) == nil)
+        #expect(PlusReminder.fireDate(for: .subscribed(Self.sub(in: 5)), now: Self.now) == nil)
+        #expect(PlusReminder.fireDate(for: .trial(Self.sub(in: 0.5, trial: true)), now: Self.now) == nil)
+        #expect(PlusReminder.fireDate(for: .free, now: Self.now) == nil)
+    }
 }

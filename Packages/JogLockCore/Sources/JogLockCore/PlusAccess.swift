@@ -4,10 +4,13 @@
 //
 //  Jog for It Plus: what a person has bought, as the App Store says it, and
 //  what the app makes of that. Foundation only, so `swift test` checks it on
-//  any Mac or Linux machine. Only what Plus adds reads it (coach voices,
-//  splits, the month in review, reels, shoes): the lock, runs, distance and
-//  unlocking never do, so a store that is slow, offline or failing can never
-//  keep an app locked. Ported from Tilawah Key's F1 rules (D104, D105).
+//  any Mac or Linux machine. Only what Plus adds reads it (more than one app
+//  chosen to lock, categories and websites, run-only apps, coach voices,
+//  splits, the month in review, reels, shoes), and the free plan's limit is
+//  held only where apps are chosen (ChoiceLimit): the lock, runs, distance
+//  and unlocking never ask, so a store that is slow, offline or failing can
+//  never keep an app locked or open one. Ported from Tilawah Key's F1 rules
+//  (D104, D105).
 //
 
 import Foundation
@@ -164,6 +167,19 @@ public enum PlusPurchase: Equatable, Sendable {
     case purchased, cancelled
     /// Ask to Buy, or a payment the App Store is still taking.
     case pending
+}
+
+/// The one reminder before a free week turns into a paid plan: a day before
+/// it ends, and only for a free week that will renew.
+public enum PlusReminder {
+    public static let identifier = "plus-trial-ending"
+    public static let lead: TimeInterval = 24 * 60 * 60
+
+    public static func fireDate(for access: PlusAccess, now: Date) -> Date? {
+        guard case .trial(let subscription) = access, subscription.willRenew else { return nil }
+        let date = subscription.expires.addingTimeInterval(-lead)
+        return date > now ? date : nil
+    }
 }
 
 /// What's remembered about Plus on this iPhone. Nothing in it decides the

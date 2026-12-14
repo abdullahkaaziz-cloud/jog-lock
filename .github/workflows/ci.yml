@@ -36,6 +36,19 @@ jobs:
           python Tools/test_engine.py
           python Tools/test_stepgate.py
           python Tools/test_treadmill.py
+      # The free plan's one-app limit is held only where apps are chosen:
+      # nothing that keeps or enforces the lock (the lock's own code, the
+      # Screen Time extensions, the widget) may know about Plus, so Plus
+      # ending, or a store that's down, can never lock or open anything.
+      - name: Plus stays out of the lock
+        run: |
+          if grep -rnwE "Plus|PlusAccess|ChoiceLimit|choiceLimit|addsExtras|hasPlus|LimitAsk" \
+              LockShared JogLockMonitor JogLockShield JogLockShieldAction JogLockReport ReportShared Shared \
+              JogLockWidgets JogLockTracker/AppLock.swift Packages/JogLockCore/Sources/JogLockCore/LockLedger.swift; then
+            echo "::error::The lock's code mentions Plus. The limit belongs only in the choosing screens."
+            exit 1
+          fi
+          echo "The lock's code never mentions Plus."
 
   core:
     name: Core package tests (Linux)

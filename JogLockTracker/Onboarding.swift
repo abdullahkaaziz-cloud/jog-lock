@@ -7,6 +7,10 @@
 //  summary before the apps lock. Nothing locks until LOCK MY APPS. People who
 //  already use the app never see it.
 //
+//  The free plan locks one app: a pick past it asks which to keep, with no
+//  Plus offer here (Plus is never offered in the first run, as Tilawah Key
+//  learned under guideline 4.3).
+//
 //  App Review guideline 5.1.1(iv): the page before iOS's Screen Time request
 //  has one button, Continue, which always opens the request; no skip, back
 //  or close, and no word on what to answer. Refused, the app carries on and
@@ -16,6 +20,7 @@
 
 import FamilyControls
 import JogLockCore
+import ManagedSettings
 import SwiftUI
 
 /// Whether the first-launch steps still need showing.
@@ -48,12 +53,17 @@ struct OnboardingView: View {
 
     @EnvironmentObject private var lock: AppLock
     @EnvironmentObject private var tracker: RunTracker
+    @ObservedObject private var plus = Plus.shared
     @State private var page = Page.welcome
     /// Screen Time was refused on its page: said once, on the next one.
     @State private var screenTimeRefused = false
     @State private var asking = false
     @State private var selection = FamilyActivitySelection()
+    /// What Screen Time's picker shows: taken as the selection unless it
+    /// goes past the free plan, which asks first.
+    @State private var draft = FamilyActivitySelection()
     @State private var picking = false
+    @State private var limitAsk: LimitAsk?
     @State private var km = 3.0
     @State private var restDays: Set<Int> = []
     @State private var fiveK = false
@@ -83,7 +93,18 @@ struct OnboardingView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
         .background(JL.paper.ignoresSafeArea())
-        .familyActivityPicker(isPresented: $picking, selection: $selection)
+        .familyActivityPicker(isPresented: $picking, selection: $draft)
+        .onChange(of: picking) { _, isOpen in
+            if !isOpen {
+                pickerClosed(with: draft)
+            }
+        }
+        .sheet(item: $limitAsk) { ask in
+            ChoiceLimitSheet(ask: ask, offersPlus: false, keep: { app in
+                selection = LimitAsk.only(app)
+                limitAsk = nil
+            }, getPlus: {}, close: { limitAsk = nil })
+        }
         .sheet(isPresented: $editingWebsites) {
             NavigationStack {
                 WebsitesView()
@@ -147,7 +168,7 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 30)
             TrackView(progress: 0.72) {
-                Image(systemName: "lock.fill")
+                Image(systemName: "figure.run")
                     .font(.system(size: 30, weight: .bold))
                     .foregroundStyle(JL.paper)
                     .frame(width: 76, height: 76)
@@ -259,36 +280,33 @@ struct OnboardingView: View {
                     FlowNames(selection: selection)
                 } else {
                     Button(action: choose) {
-                        Label("Choose apps", systemImage: "apps.iphone")
+                        Label(plus.choiceLimit == nil ? "Choose apps" : "Choose an app", systemImage: "apps.iphone")
                     }
                     .buttonStyle(.jlInk)
                 }
-                Rectangle()
-                    .fill(Color(hex: 0xEDE7DB))
-                    .frame(height: 1)
-                HStack(spacing: 12) {
-                    Image(systemName: "globe")
-                        .frame(width: 28, height: 28)
-                        .background(JL.sand, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Websites")
-                            .font(.headline)
-                        Text(lock.websites.isEmpty ? "The ones the list doesn't have" : lock.websites.joined(separator: ", "))
-                            .font(.subheadline)
-                            .foregroundStyle(JL.ink2)
-                            .lineLimit(1)
-                    }
-                    Spacer()
-                    Button("Add") {
-                        editingWebsites = true
-                    }
-                    .buttonStyle(.jlSmall)
+                if plus.choiceLimit == nil {
+                    Rectangle()
+                        .fill(Color(hex: 0xEDE7DB))
+                        .frame(height: 1)
+                    websitesRow
                 }
             }
             .padding(16)
             .background(JL.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            if plus.choiceLimit != nil {
+                Label {
+                    Text("The free plan locks one app at a time. You can lock more with Plus later, from the Lock tab.")
+                } icon: {
+                    Image(systemName: "1.circle.fill")
+                        .foregroundStyle(JL.redText)
+                }
+                .font(.subheadline)
+                .foregroundStyle(JL.ink2)
+            }
             Label {
-                Text("You can add apps any time. Removing them, or turning the lock off, waits until you've run.")
+                Text(plus.choiceLimit == nil
+                     ? "You can add apps any time. Removing them, or turning the lock off, waits until you've run."
+                     : "Once it's locked, changing it or turning the lock off waits until you've run.")
             } icon: {
                 Image(systemName: "lock.fill")
                     .foregroundStyle(JL.redText)
@@ -303,10 +321,46 @@ struct OnboardingView: View {
         }
     }
 
+    private var websitesRow: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "globe")
+                .frame(width: 28, height: 28)
+                .background(JL.sand, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Websites")
+                    .font(.headline)
+                Text(lock.websites.isEmpty ? "The ones the list doesn't have" : lock.websites.joined(separator: ", "))
+                    .font(.subheadline)
+                    .foregroundStyle(JL.ink2)
+                    .lineLimit(1)
+            }
+            Spacer()
+            Button("Add") {
+                editingWebsites = true
+            }
+            .buttonStyle(.jlSmall)
+        }
+    }
+
     /// Screen Time's picker. This page only follows Screen Time allowed.
     private func choose() {
         guard lock.isAuthorized else { return }
+        draft = selection
         picking = true
+    }
+
+    /// What the picker closed with: taken, unless it's past the free plan,
+    /// which asks which app to keep once the picker has gone.
+    private func pickerClosed(with new: FamilyActivitySelection) {
+        guard let ask = LimitAsk.check(new, typed: [], saved: FamilyActivitySelection(), savedTyped: [],
+                                       locked: false, limit: plus.choiceLimit) else {
+            selection = new
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            limitAsk = ask
+        }
     }
 
     // MARK: - Distance
@@ -341,7 +395,7 @@ struct OnboardingView: View {
                 VStack(spacing: 6) {
                     HStack {
                         Button {
-                            km = max(0.5, km - 0.5)
+                            km = km > 0.5 ? km - 0.5 : 0.2
                         } label: {
                             Image(systemName: "minus")
                         }
@@ -355,13 +409,14 @@ struct OnboardingView: View {
                         }
                         Spacer()
                         Button {
-                            km = min(20, km + 0.5)
+                            km = km < 0.5 ? 0.5 : min(20, km + 0.5)
                         } label: {
                             Image(systemName: "plus")
                         }
                         .buttonStyle(JLRoundButtonStyle(size: 52))
                     }
-                    Text("a day · about \(Int((km * 6.5 / 5).rounded()) * 5) minutes at an easy pace")
+                    Text(km < 1 ? "a day · a few minutes, walking is fine"
+                         : "a day · about \(Int((km * 6.5 / 5).rounded()) * 5) minutes at an easy pace")
                         .font(.subheadline)
                         .foregroundStyle(JL.ink2)
                 }

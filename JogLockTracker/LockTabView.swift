@@ -5,17 +5,21 @@
 //  The Lock tab: where the lock stands, what stays locked until you run,
 //  today's ways in (the plan, banked time, borrowing), run-only apps, the
 //  lock buddy, time on apps, how to make the lock harder to switch off,
-//  and switching it off.
+//  and switching it off. The free plan locks one app: a pick past that asks
+//  which to keep, or offers Plus (ChoiceLimitSheet). Only the picking asks;
+//  what's saved stays locked as it is, with or without Plus.
 //
 
 import FamilyControls
 import JogLockCore
+import ManagedSettings
 import SwiftUI
 
 struct LockTab: View {
     @EnvironmentObject private var lock: AppLock
     @EnvironmentObject private var tracker: RunTracker
     @ObservedObject private var buddies = LockBuddies.shared
+    @ObservedObject private var plus = Plus.shared
     @State private var picking = false
     @State private var draft = FamilyActivitySelection()
     @State private var pickingRunOnly = false
@@ -25,6 +29,13 @@ struct LockTab: View {
     @State private var confirmOff = false
     @State private var showsHowTo = false
     @State private var paidMeters: Double = 0
+    @State private var limitAsk: LimitAsk?
+    @State private var paywall: PaywallRequest?
+    /// The pick past the free plan that's being asked about. Never saved
+    /// unless one app is kept, or Plus starts from the question.
+    @State private var pendingPick: FamilyActivitySelection?
+    /// The pick to save if Plus starts from its question.
+    @State private var waitingForPlus: FamilyActivitySelection?
 
     var body: some View {
         NavigationStack {
@@ -35,6 +46,9 @@ struct LockTab: View {
                         .tracking(-0.7)
                         .padding(.top, 12)
                     status
+                    if plusEndedOverLimit {
+                        plusEnded
+                    }
                     if lock.isEnabled && lock.hasChosenApps {
                         lockedApps
                         today
@@ -61,7 +75,23 @@ struct LockTab: View {
             .familyActivityPicker(isPresented: $pickingRunOnly, selection: $runOnlyDraft)
             .onChange(of: picking) { _, isOpen in
                 if !isOpen {
-                    lock.choose(draft)
+                    pickerClosed(with: draft)
+                }
+            }
+            .sheet(item: $limitAsk, onDismiss: { pendingPick = nil }) { ask in
+                ChoiceLimitSheet(ask: ask, keep: keepOnly, getPlus: getPlus, close: { limitAsk = nil })
+            }
+            .paywall($paywall)
+            .onChange(of: plus.hasPlus) { _, has in
+                // Plus started from the question: the pick it was about is saved.
+                if has, let waiting = waitingForPlus {
+                    waitingForPlus = nil
+                    lock.choose(waiting)
+                }
+            }
+            .onChange(of: paywall) { _, request in
+                if request == nil && !plus.hasPlus {
+                    waitingForPlus = nil
                 }
             }
             .onChange(of: pickingRunOnly) { _, isOpen in
@@ -197,8 +227,12 @@ struct LockTab: View {
                             .background(JL.sand, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                         Text("Websites")
                         Spacer(minLength: 8)
-                        Text("\(lock.websites.count)")
-                            .foregroundStyle(JL.ink2)
+                        if lock.websites.isEmpty && plus.choiceLimit != nil {
+                            PlusBadge()
+                        } else {
+                            Text("\(lock.websites.count)")
+                                .foregroundStyle(JL.ink2)
+                        }
                     }
                 }
                 .buttonStyle(.plain)
@@ -269,16 +303,62 @@ struct LockTab: View {
         }
     }
 
+    // MARK: - Plus has ended
+
+    /// Plus has ended with more locked than the free plan holds. Nothing
+    /// opens by itself: the person chooses the one app to keep.
+    private var plusEndedOverLimit: Bool {
+        plus.lapsed && lock.isEnabled && LimitAsk.isOver(lock.selection, typed: lock.websites)
+    }
+
+    private var plusEnded: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Plus has ended")
+                    .font(.headline)
+                Spacer()
+                PlusBadge()
+            }
+            Text(lock.isLocked
+                 ? "Your apps stay locked as you chose them. After today's run, choose the one app the free plan keeps."
+                 : "The free plan locks one app. Choose the one to keep, and the others open.")
+                .font(.subheadline)
+                .foregroundStyle(JL.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button("Choose the app") {
+                    if lock.selection.applicationTokens.isEmpty {
+                        chooseApps()
+                    } else {
+                        limitAsk = LimitAsk.ended(lock.selection)
+                    }
+                }
+                .buttonStyle(JLSmallButtonStyle(fill: JL.ink, text: JL.paper))
+                .disabled(lock.isLocked)
+                Button("Get Plus") {
+                    paywall = PaywallRequest(feature: .apps)
+                }
+                .buttonStyle(.jlSmall)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(JL.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
     // MARK: - No lock yet
 
     private var setUp: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Pick apps like TikTok or Instagram. Each day they stay locked until you've run \(Format.shortDistance(lock.rules.dailyMeters)). Once they're locked you can add apps, but removing them or turning the lock off waits until you've run.")
+            Text(plus.choiceLimit == nil
+                 ? "Pick apps like TikTok or Instagram. Each day they stay locked until you've run \(Format.shortDistance(lock.rules.dailyMeters)). Once they're locked you can add apps, but removing them or turning the lock off waits until you've run."
+                 : "Pick an app like TikTok or Instagram. Each day it stays locked until you've run \(Format.shortDistance(lock.rules.dailyMeters)), and changing it or turning the lock off waits until you've run. Free locks one app; Plus locks as many apps, categories and websites as you like.")
                 .font(.subheadline)
                 .foregroundStyle(JL.ink2)
             if lock.isAuthorized {
                 Button(action: chooseApps) {
-                    Label("Choose apps to lock", systemImage: "apps.iphone")
+                    Label(plus.choiceLimit == nil ? "Choose apps to lock" : "Choose an app to lock",
+                          systemImage: "apps.iphone")
                 }
                 .buttonStyle(.jlPrimary)
             } else {
@@ -292,7 +372,9 @@ struct LockTab: View {
                 NavigationLink {
                     WebsitesView()
                 } label: {
-                    JLListRow(title: "Websites", detail: lock.websites.isEmpty ? "Add" : "\(lock.websites.count)",
+                    JLListRow(title: "Websites",
+                              detail: lock.websites.isEmpty ? (plus.choiceLimit == nil ? "Add" : "Plus")
+                                  : "\(lock.websites.count)",
                               chevron: true, isLast: true)
                 }
                 .buttonStyle(.plain)
@@ -304,7 +386,13 @@ struct LockTab: View {
 
     private var runOnly: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Run-only apps")
+            HStack {
+                SectionLabel("Run-only apps")
+                if !plus.addsExtras && !lock.hasRunOnly {
+                    Spacer()
+                    PlusBadge()
+                }
+            }
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     if lock.hasRunOnly {
@@ -329,7 +417,7 @@ struct LockTab: View {
                     .font(.subheadline)
                     .foregroundStyle(JL.ink2)
                 if lock.hasRunOnly {
-                    Button("Change run-only apps", action: chooseRunOnly)
+                    Button("Change run-only apps", action: chooseRunOnlyOrPlus)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(JL.redText)
                 }
@@ -339,15 +427,24 @@ struct LockTab: View {
         }
     }
 
-    /// On picks run-only apps; off lets them be opened any time again.
+    /// On picks run-only apps (a Plus feature); off lets them be opened any
+    /// time again, with or without Plus.
     private var runOnlyOn: Binding<Bool> {
         Binding(get: { lock.hasRunOnly }, set: { on in
             if on {
-                chooseRunOnly()
+                chooseRunOnlyOrPlus()
             } else {
                 lock.chooseRunOnly(FamilyActivitySelection())
             }
         })
+    }
+
+    private func chooseRunOnlyOrPlus() {
+        if plus.addsExtras {
+            chooseRunOnly()
+        } else {
+            paywall = PaywallRequest(feature: .runOnly)
+        }
     }
 
     // MARK: - Buddy, time on apps, and making it stick
@@ -487,6 +584,42 @@ struct LockTab: View {
             guard await lock.authorize() else { return }
             draft = lock.selection
             picking = true
+        }
+    }
+
+    /// What the picker closed with: saved, unless it goes past the free plan,
+    /// which is asked about first (after the picker has gone: a sheet can't
+    /// show over one that's still leaving).
+    private func pickerClosed(with new: FamilyActivitySelection) {
+        guard let ask = LimitAsk.check(new, typed: lock.websites, saved: lock.selection, savedTyped: lock.websites,
+                                       locked: lock.isLocked, limit: plus.choiceLimit) else {
+            lock.choose(new)
+            return
+        }
+        pendingPick = new
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            limitAsk = ask
+        }
+    }
+
+    /// The free plan's one app: only it stays locked, and any websites typed
+    /// in go with the rest. Only asked while the apps aren't locked.
+    private func keepOnly(_ app: ApplicationToken) {
+        limitAsk = nil
+        lock.choose(LimitAsk.only(app))
+        if !lock.websites.isEmpty {
+            lock.removeWebsites(lock.websites)
+        }
+    }
+
+    /// The paywall, once the question has gone.
+    private func getPlus() {
+        waitingForPlus = pendingPick
+        limitAsk = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            paywall = PaywallRequest(feature: .apps)
         }
     }
 
