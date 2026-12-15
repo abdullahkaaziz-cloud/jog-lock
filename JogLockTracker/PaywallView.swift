@@ -42,8 +42,10 @@ struct PaywallView: View {
                             .font(.body)
                             .foregroundStyle(JL.ink2)
                     }
-                    features
+                    // The plans and their prices come before what Plus
+                    // adds, so both are seen without scrolling.
                     plans
+                    features
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)

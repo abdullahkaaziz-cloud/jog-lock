@@ -48,9 +48,22 @@ SDK (`Vendor/PostHog`, 3.93.0).
 Every event also carries `$app_version` ("1.0 (4)"), `$device_model`, `$os_version` and `variant`, and nothing else.
 
 ## PostHog's project
-EU Cloud, project "Jog for It" in Abdullah's organisation (separate from Tilawah Key's). Settings: Discard client IP data on,
-session replay and autocapture off (the app wouldn't send them anyway). Data is kept for PostHog's plan period (a year on
-the free plan).
+EU Cloud: organization "Jog for It", project "Jog for It" (ID 400923), made on 15 Dec 2026. Its own organization because
+PostHog's free plan allows one project per organization, and Tilawah Key's organization already has its one. Settings:
+Discard client IP data on, session replay, autocapture, heatmaps and console logs off (the app wouldn't send them anyway),
+time zone Europe/London. Events are kept for a year on the free plan.
+
+## The dashboards
+Made on 15 Dec 2026 by `Tools/posthog_dashboards.js`, run in a signed-in PostHog page (it uses that session, not a key;
+running it again adds only what's missing). Every insight counts `variant = release` only, so builds run from Xcode are
+left out; TestFlight counts.
+- **First run** (dashboard 1213631): the funnel from the Screen Time page to the first unlock; Screen Time, Location and
+  Motion & Fitness answers; plans and daily targets chosen.
+- **Runs and the lock** (1213632): runs started, how they end, run problems, unlocks, borrowing and banked minutes, the
+  lock turned off or losing access, the habit (a run that met its target, again), sharing, lock buddies, people opening
+  the app.
+- **Plus** (1213633): paywall to free trial by where it opened, where it opens, how it closes, the one-app question's
+  answers, trials, subscriptions and ends.
 
 ## App Privacy in App Store Connect
 Data Collection: these five, each **not linked** to the user and **not** used for tracking, as the app's privacy manifest

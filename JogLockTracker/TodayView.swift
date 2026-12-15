@@ -108,7 +108,7 @@ struct TodayView: View {
     private func lockedDay(_ week: TodayWeek, ran: Double, target: Double) -> some View {
         let ledger = lock.ledger
         toGo(ran: ran, target: target, label: "To unlock")
-        appsCard("wait at the finish", chevron: true)
+        appsCard(oneLocked ? "waits at the finish" : "wait at the finish", chevron: true)
         weekBars(week)
         startRow
         chips(ledger)
@@ -145,7 +145,7 @@ struct TodayView: View {
             .minimumScaleFactor(0.6)
         }
         .frame(height: 230)
-        appsCard("are yours. You ran for them.", chevron: false)
+        appsCard(oneLocked ? "is yours. You ran for it." : "are yours. You ran for them.", chevron: false)
         if let run = lastRunToday {
             TodayRunCard(run: run)
         }
@@ -375,6 +375,12 @@ struct TodayView: View {
     }
 
     /// The chosen apps, and what's become of them today.
+    /// One app or site locked (the free plan's usual case), for the verb.
+    private var oneLocked: Bool {
+        lock.selection.applicationTokens.count + lock.selection.categoryTokens.count
+            + lock.selection.webDomainTokens.count + lock.websites.count == 1
+    }
+
     private func appsCard(_ text: String, chevron showsChevron: Bool) -> some View {
         Button(action: openLock) {
             HStack(spacing: 10) {
