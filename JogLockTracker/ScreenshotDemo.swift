@@ -53,8 +53,9 @@ enum ScreenshotDemo {
         rules.dailyMeters = targetMeters
         var state = LockState(now: now, rules: rules)
         state.enabled = true
-        // Made-up sites: App Store screenshots mustn't show other apps' names.
-        state.websites = ["feed.example", "clips.example", "news.example", "chat.example"]
+        // A made-up site: App Store screenshots mustn't show other apps'
+        // names. One thing locked, as on the free plan.
+        state.websites = ["feed.example"]
         _ = state.ledger.credit(run: "demo-today", countedMeters: todayMeters, rules: rules, at: now)
         return state
     }

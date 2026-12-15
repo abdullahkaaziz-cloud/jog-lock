@@ -21,8 +21,8 @@ FONTS = Path(__file__).resolve().parent.parent / "JogLockTracker" / "Fonts"
 
 # Raw file stem (without its number) -> (kicker, headline lines).
 CAPTIONS = {
-    "locked": ("RUN FIRST", ["Your apps open", "when you've run."]),
-    "unlocked": ("THEN SCROLL", ["Today's run done.", "Apps open till 4 am."]),
+    "locked": ("THE DEAL", ["Your app opens", "when you've run."]),
+    "unlocked": ("KM DONE", ["Today's run counted.", "Open till 4 am."]),
     "runs": ("HONEST KM", ["Every metre checked", "against your steps."]),
     "lock": ("YOUR RULES", ["Pick what stays", "locked, and how far."]),
     "onboarding": ("JOG FOR IT", ["A running app", "with a deal."]),
