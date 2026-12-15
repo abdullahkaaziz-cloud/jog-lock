@@ -5,6 +5,10 @@ the subtitle and the first two screenshots no longer echo "RunFirst: Walk to Unl
 later."), the keywords drop "app blocker" and "focus" (Tilawah Key's 4.3 lesson), and the description marks what Plus
 adds, with its terms.
 
+**In App Store Connect on 15 Dec 2026:** everything below is saved. Build 1.0 (4), archived from `d7ad82c`, is
+uploaded and attached to version 1.0 in place of build 2. The five screenshots are replaced. Both subscriptions' review
+screenshot is build 4's paywall. Release stays manual. Abdullah presses Add for Review and Submit.
+
 ## App Information
 - **Name:** Jog for It
 - **Subtitle (25 of 30):** A running app with a deal
@@ -56,19 +60,26 @@ Privacy Policy: https://abdullahkaaziz-cloud.github.io/jog-lock/privacy/
 **Screenshots (6.3-inch, 1206 × 2622):** made by `.github/workflows/screenshots.yml` (one made-up locked site, as on
 the free plan) and framed by `Tools/frame_screenshots.py`: 1 "THE DEAL / Your app opens when you've run.", 2 "KM DONE /
 Today's run counted. Open till 4 am.", 3 "HONEST KM", 4 "YOUR RULES" (run-only apps carry the PLUS badge), 5 the welcome
-screen (a runner, no padlock).
+screen (a runner, no padlock). They're under Product Page Information → App Previews and Screenshots → iPhone with
+Dynamic Island (medium display). That tab only shows when the window is wide; in a narrow one only "Header and Search
+Results" is visible. Screenshots now live in Asset Library: removing one from the version keeps it there (build 2's
+five are still in it, unused).
 
 **App Review Information → Notes:** `docs/app-review.md`. Attach a short screen recording of a real run that ends in an
 unlock, if there is one.
 
-**In-App Purchases and Subscriptions:** both Plus subscriptions selected, so they're reviewed with this version.
+**Subscriptions with this version:** the version page no longer has an In-App Purchases section. The first
+subscription group goes in with an app version: press Add for Review on Plus Yearly and Plus Monthly (or on the group),
+then on version 1.0, then Submit for Review.
 
 ## Subscriptions (group "Jog for It Plus")
 - Display names: "Jog for It Plus Yearly", "Jog for It Plus Monthly". Description (44 of 55): "Every app and website,
   voices, splits, reels".
 - Review notes, on each: "The free plan locks one app at a time. Plus locks more apps, whole categories and websites,
-  and adds run-only apps, coach voices, kilometre splits, the month in review, run reels and shoe mileage. To find it:
-  on the Lock tab, add a second app; or Settings tab > Jog for It Plus. Running and unlocking never depend on it."
+  and adds run-only apps, coach voices (Chipmunk, Robot, Movie trailer), kilometre splits, the month in review, run
+  reels and shoe mileage. To find it: on the Lock tab, add a second app; or Settings tab > the Jog for It Plus card; or
+  open a run > Make a reel. Running and unlocking never depend on it. The screenshot is the paywall."
+- Review screenshot, on each: build 4's paywall (`raw/6-paywall.png` on the `screenshots` branch, 1320 × 2868).
 
 ## App Privacy
 Data Collection: Purchases → Purchase History (App Functionality, Analytics); Identifiers → Device ID (App Functionality,
