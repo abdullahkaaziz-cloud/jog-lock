@@ -49,6 +49,21 @@ jobs:
             exit 1
           fi
           echo "The lock's code never mentions Plus."
+      # Usage data leaves through one file: only Analytics.swift imports
+      # PostHog, and nothing an extension compiles mentions it.
+      - name: Usage data has one way out
+        run: |
+          importers=$(grep -rlE "^(@preconcurrency )?import PostHog" --include=*.swift \
+            JogLockTracker LockShared JogLockMonitor JogLockShield JogLockShieldAction JogLockReport ReportShared Shared \
+            JogLockWidgets Packages || true)
+          if [ "$importers" != "JogLockTracker/Analytics.swift" ]; then
+            echo "::error::PostHog is imported by: $importers"; exit 1
+          fi
+          if grep -rnwE "Analytics|PostHog|AnalyticsEvent" \
+              LockShared JogLockMonitor JogLockShield JogLockShieldAction JogLockReport ReportShared Shared JogLockWidgets; then
+            echo "::error::An extension's code mentions usage data."; exit 1
+          fi
+          echo "Only Analytics.swift imports PostHog; the extensions never mention it."
 
   core:
     name: Core package tests (Linux)
@@ -134,21 +149,26 @@ jobs:
             echo "$widget_fonts" | grep -q "\"$font.ttf\"" || { echo "::error::$font.ttf is not in the widget's UIAppFonts"; exit 1; }
             echo "Live Activity $font: ok"
           done
-      # Plus (RevenueCat) is linked into the app only: the extensions must
-      # never carry it, and the app must carry the SDK's privacy manifest.
-      - name: Check RevenueCat is in the app only
+      # Plus (RevenueCat) and usage data (PostHog) are linked into the app
+      # only: the extensions must never carry them, and the app must carry
+      # the SDKs' privacy manifests.
+      - name: Check RevenueCat and PostHog are in the app only
         run: |
           app=DerivedData/Build/Products/Debug-iphoneos/JogLockTracker.app
-          nm -U "$app/JogLockTracker.debug.dylib" 2>/dev/null | grep -q RevenueCat \
-            || nm -U "$app/JogLockTracker" | grep -q RevenueCat \
-            || { echo "::error::RevenueCat isn't in the app"; exit 1; }
-          for appex in "$app"/PlugIns/*.appex "$app"/Extensions/*.appex; do
-            bin="$appex/$(plutil -extract CFBundleExecutable raw "$appex/Info.plist")"
-            if nm -U "$bin" 2>/dev/null | grep -q RevenueCat; then
-              echo "::error::$(basename "$appex") carries RevenueCat"; exit 1
-            fi
+          for sdk in RevenueCat PostHog; do
+            nm -U "$app/JogLockTracker.debug.dylib" 2>/dev/null | grep -q "$sdk" \
+              || nm -U "$app/JogLockTracker" | grep -q "$sdk" \
+              || { echo "::error::$sdk isn't in the app"; exit 1; }
+            for appex in "$app"/PlugIns/*.appex "$app"/Extensions/*.appex; do
+              bin="$appex/$(plutil -extract CFBundleExecutable raw "$appex/Info.plist")"
+              if nm -U "$bin" 2>/dev/null | grep -q "$sdk"; then
+                echo "::error::$(basename "$appex") carries $sdk"; exit 1
+              fi
+            done
           done
           find "$app" -name PrivacyInfo.xcprivacy | sed "s|$app/||"
+          test -f "$app/PostHog_PostHog.bundle/PrivacyInfo.xcprivacy" \
+            || { echo "::error::PostHog's privacy manifest isn't in the app"; exit 1; }
       # Release compiles code that Debug skips (no screenshot demo, no
       # testing tools), so build it too.
       - name: Build (Release)

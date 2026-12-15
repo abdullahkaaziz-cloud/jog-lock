@@ -73,8 +73,29 @@ enum PlusFeature: String, CaseIterable, Identifiable {
 
 /// A paywall to show, and what opened it (nil: Settings).
 struct PaywallRequest: Identifiable, Equatable {
+    typealias Source = AnalyticsEvent.PaywallSource
+
     let id = UUID()
     let feature: PlusFeature?
+    /// What opened it, for usage data.
+    let source: Source
+
+    init(feature: PlusFeature?, source: Source? = nil) {
+        self.feature = feature
+        self.source = source ?? feature.map(Self.source(for:)) ?? .settings
+    }
+
+    private static func source(for feature: PlusFeature) -> Source {
+        switch feature {
+        case .apps: .limit
+        case .runOnly: .runOnly
+        case .voices: .voices
+        case .splits: .splits
+        case .review: .review
+        case .reels: .reels
+        case .shoes: .shoes
+        }
+    }
 }
 
 @MainActor
@@ -153,6 +174,7 @@ final class Plus: ObservableObject {
     }
 
     private func apply(_ next: PlusAccess) {
+        report(next, before: memory.remembered)
         access = next
         scheduleReminder()
         var updated = memory
@@ -161,6 +183,21 @@ final class Plus: ObservableObject {
         memory = updated
         if let data = try? JSONEncoder().encode(updated) {
             UserDefaults.standard.set(data, forKey: Self.memoryKey)
+        }
+    }
+
+    /// Usage data, for someone who said yes: a free week turning into the
+    /// plan, and Plus ending. Starting it is sent by `start`.
+    private func report(_ next: PlusAccess, before: PlusSubscription?) {
+        switch next {
+        case .free:
+            if let before {
+                Analytics.send(.subscriptionEnded(plan: before.plan, wasTrial: before.inTrial))
+            }
+        case .subscribed(let subscription) where before?.inTrial == true:
+            Analytics.send(.subscriptionStarted(plan: subscription.plan, fromTrial: true))
+        default:
+            break
         }
     }
 
@@ -225,16 +262,28 @@ final class Plus: ObservableObject {
                 notice = "Waiting for approval. Plus starts as soon as it's approved."
             }
             await refresh()
+            if result == .purchased {
+                reportStart(plan)
+            }
             return result
         } catch {
             // The App Store may have taken it though RevenueCat couldn't record
             // it: the App Store's own record decides, so ask it.
             await refresh()
             if access.hasPlus {
+                reportStart(plan)
                 return .purchased
             }
             notice = "That didn't go through. If you were charged, Restore brings it back."
             return nil
+        }
+    }
+
+    private func reportStart(_ plan: PlusPlan) {
+        if case .trial = access {
+            Analytics.send(.trialStarted(plan: plan))
+        } else {
+            Analytics.send(.subscriptionStarted(plan: plan, fromTrial: false))
         }
     }
 

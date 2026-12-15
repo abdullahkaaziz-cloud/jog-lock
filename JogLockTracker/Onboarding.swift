@@ -2,10 +2,11 @@
 //  Onboarding.swift
 //  JogLockTracker
 //
-//  The first launch: what Jog for It does, Screen Time (the one permission
-//  asked for here), which apps to lock, how far to run for them, and a
-//  summary before the apps lock. Nothing locks until LOCK MY APPS. People who
-//  already use the app never see it.
+//  The first launch: what Jog for It does, whether to share usage data (in a
+//  build that can send it; nothing is sent before a yes), Screen Time (the
+//  one permission asked for here), which apps to lock, how far to run for
+//  them, and a summary before the apps lock. Nothing locks until LOCK MY
+//  APPS. People who already use the app never see it.
 //
 //  The free plan locks one app: a pick past it asks which to keep, with no
 //  Plus offer here (Plus is never offered in the first run, as Tilawah Key
@@ -54,6 +55,7 @@ struct OnboardingView: View {
     @EnvironmentObject private var lock: AppLock
     @EnvironmentObject private var tracker: RunTracker
     @ObservedObject private var plus = Plus.shared
+    @ObservedObject private var analytics = Analytics.shared
     @State private var page = Page.welcome
     /// Screen Time was refused on its page: said once, on the next one.
     @State private var screenTimeRefused = false
@@ -70,7 +72,18 @@ struct OnboardingView: View {
     @State private var editingWebsites = false
 
     private enum Page: Int, CaseIterable {
-        case welcome, screenTime, apps, distance, ready
+        case welcome, usageData, screenTime, apps, distance, ready
+
+        /// The funnel's name for it; nil before an answer on usage data.
+        var step: AnalyticsEvent.Step? {
+            switch self {
+            case .welcome, .usageData: nil
+            case .screenTime: .screenTime
+            case .apps: .apps
+            case .distance: .distance
+            case .ready: .ready
+            }
+        }
     }
 
     var body: some View {
@@ -81,6 +94,7 @@ struct OnboardingView: View {
             Group {
                 switch page {
                 case .welcome: welcome
+                case .usageData: UsageDataPage { go(afterUsageData) }
                 case .screenTime: screenTime
                 case .apps: apps
                 case .distance: distance
@@ -94,6 +108,11 @@ struct OnboardingView: View {
         .padding(.bottom, 12)
         .background(JL.paper.ignoresSafeArea())
         .familyActivityPicker(isPresented: $picking, selection: $draft)
+        .onChange(of: page) { _, now in
+            if let step = now.step {
+                Analytics.send(.onboardingStepViewed(step))
+            }
+        }
         .onChange(of: picking) { _, isOpen in
             if !isOpen {
                 pickerClosed(with: draft)
@@ -101,9 +120,13 @@ struct OnboardingView: View {
         }
         .sheet(item: $limitAsk) { ask in
             ChoiceLimitSheet(ask: ask, offersPlus: false, keep: { app in
+                Analytics.send(.freeLimit(ask.kind.analytics, answer: .kept, place: .firstRun))
                 selection = LimitAsk.only(app)
                 limitAsk = nil
-            }, getPlus: {}, close: { limitAsk = nil })
+            }, getPlus: {}, close: {
+                Analytics.send(.freeLimit(ask.kind.analytics, answer: .closed, place: .firstRun))
+                limitAsk = nil
+            })
         }
         .sheet(isPresented: $editingWebsites) {
             NavigationStack {
@@ -149,10 +172,14 @@ struct OnboardingView: View {
         .padding(.bottom, 20)
     }
 
-    /// Where back goes: never onto the page that asks iOS for Screen Time.
+    /// After the question on usage data.
+    private var afterUsageData: Page { lock.isAuthorized ? .apps : .screenTime }
+
+    /// Where back goes: never onto the page that asks iOS for Screen Time,
+    /// nor back to the question on usage data, which is answered once.
     private var previous: Page? {
         switch page {
-        case .welcome, .screenTime, .apps: nil
+        case .welcome, .usageData, .screenTime, .apps: nil
         case .distance: lock.isAuthorized ? .apps : nil
         case .ready: .distance
         }
@@ -196,7 +223,7 @@ struct OnboardingView: View {
                 .padding(.top, 16)
             Spacer(minLength: 20)
             Button("Get started") {
-                go(lock.isAuthorized ? .apps : .screenTime)
+                go(analytics.asks ? .usageData : afterUsageData)
             }
             .buttonStyle(.jlPrimary)
             Text("Built on Apple's Screen Time. Your runs stay on your phone.")
@@ -242,6 +269,7 @@ struct OnboardingView: View {
                 asking = true
                 Task {
                     let allowed = await lock.authorize()
+                    Analytics.send(.screenTimePermission(allowed ? .allowed : .refused, place: .firstRun))
                     asking = false
                     if allowed {
                         go(.apps)
@@ -558,7 +586,14 @@ struct OnboardingView: View {
         }
         if picked > 0 || !lock.websites.isEmpty {
             lock.choose(selection)
+            Analytics.send(.appsChosen(apps: selection.applicationTokens.count,
+                                       categories: selection.categoryTokens.count,
+                                       websites: selection.webDomainTokens.count + lock.websites.count,
+                                       place: .firstRun))
         }
+        Analytics.send(.onboardingCompleted(plan: fiveK ? .fiveK : .daily, goal: .init(km: fiveK ? 1 : km),
+                                            lockSetUp: picked > 0 || !lock.websites.isEmpty,
+                                            restDays: restDays.count))
         Onboarding.finish()
         onDone()
     }

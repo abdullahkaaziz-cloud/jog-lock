@@ -245,8 +245,38 @@ final class AppLock: ObservableObject {
             celebrating = true
         }
         log(command, trigger: trigger, outcome: outcome)
+        report(command, outcome: outcome)
         LockBuddies.shared.shareIfChanged()
         scheduleNextCheck()
+    }
+
+    /// Screen Time access was seen off: reported once until it's back.
+    private var reportedAccessOff = false
+
+    /// Usage data, for someone who said yes: what the lock did, never which
+    /// apps or how far. Sent after the fact; nothing here waits on it.
+    private func report(_ command: LockRuntime.Command, outcome: LockRuntime.Outcome) {
+        if accessOff != reportedAccessOff {
+            reportedAccessOff = accessOff
+            if accessOff {
+                Analytics.send(.lockStopped(.accessLost))
+            }
+        }
+        guard outcome.error == nil else { return }
+        switch command {
+        case .credit where outcome.unlocked:
+            Analytics.send(.appsUnlocked(by: .run))
+        case .buddy where outcome.unlocked, .team where outcome.unlocked:
+            Analytics.send(.appsUnlocked(by: .buddy))
+        case .borrow:
+            Analytics.send(.borrowed)
+        case .spend:
+            Analytics.send(.bankedMinutesUsed)
+        case .turnOff:
+            Analytics.send(.lockStopped(.turnedOff))
+        default:
+            break
+        }
     }
 
     private func scheduleNextCheck() {

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		97017078FABA6B1E9B6E7895 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = FD7983738AC78ED5618C869A /* RevenueCat */; };
+		29BCC8C2F073790CDD054B8E /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = 570ABAB14B6DA4476458C26E /* PostHog */; };
 		13C9C046730D4C080F286DE7 /* JogLockWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9A430DED42C2179DBEF895A7 /* JogLockWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5D3E6F34F1E6F2C6E4466747 /* JogLockCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B7D53B81DFFC597742A01E8 /* JogLockCore */; };
 		802534DCAC3E17071D93D23C /* JogLockCore in Frameworks */ = {isa = PBXBuildFile; productRef = 69E22D5A7DAF5F8CC2B8205E /* JogLockCore */; };
@@ -174,6 +175,7 @@
 			files = (
 				E9CBCC3297C3A8A5B5C32909 /* JogLockCore in Frameworks */,
 				97017078FABA6B1E9B6E7895 /* RevenueCat in Frameworks */,
+				29BCC8C2F073790CDD054B8E /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -314,6 +316,7 @@
 			packageProductDependencies = (
 				D33F38D407AD76F845B47593 /* JogLockCore */,
 				FD7983738AC78ED5618C869A /* RevenueCat */,
+				570ABAB14B6DA4476458C26E /* PostHog */,
 			);
 			productName = JogLockTracker;
 			productReference = 5EF0BB15741B7A1E3DAFF81E /* JogLockTracker.app */;
@@ -432,6 +435,7 @@
 			packageReferences = (
 				221E713ACEC297F69C09E87B /* XCLocalSwiftPackageReference "Packages/JogLockCore" */,
 				042C803114081EF6A2CD8698 /* XCLocalSwiftPackageReference "Vendor/RevenueCat" */,
+				22C8FBBC7335990B57329A3C /* XCLocalSwiftPackageReference "Vendor/PostHog" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2F73E0D4E82691EB65300FA0 /* Products */;
@@ -1045,6 +1049,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/RevenueCat;
 		};
+		22C8FBBC7335990B57329A3C /* XCLocalSwiftPackageReference "Vendor/PostHog" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/PostHog;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1071,6 +1079,10 @@
 		FD7983738AC78ED5618C869A /* RevenueCat */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = RevenueCat;
+		};
+		570ABAB14B6DA4476458C26E /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PostHog;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

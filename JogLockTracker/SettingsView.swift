@@ -294,6 +294,7 @@ struct PrivacyView: View {
                 Text("A lock buddy sees your first name and today's distance, through your iCloud. Nothing else.")
                 Text("If you start Jog for It Plus or restore it, the App Store handles the payment and RevenueCat, the service that records subscriptions for us, gets the purchase receipt and a random ID. Never your runs, your location or your apps.")
                 Text("Diagnostics, when you share them, say what the lock did and when, never which apps or where you ran.")
+                UsageDataSection()
                 Link("Read the full privacy policy", destination: AppLinks.privacy)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(JL.redText)

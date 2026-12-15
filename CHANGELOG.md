@@ -12,6 +12,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - **The paywall** leads with every app, category and website; its button says "Start 7-day free trial".
 - **The first screen** shows a runner on the track instead of a padlock.
 
+### Added (usage data)
+
+- **Usage data with PostHog, only after a yes** (`docs/analytics.md`), as Tilawah Key's A1. The first run asks once, right after the welcome, with two equal answers; Settings → Privacy has the switch. Events only, from a fixed list, to PostHog's EU host: the first run's pages, permissions, runs started and how they ended, run problems, unlocks, borrowing, Plus and the paywall, sharing and lock buddies. Never a run's distance, route, location, time or steps, which apps are locked, a name or the IP address. Only `Analytics.swift` imports the SDK (vendored, Tilawah Key's reviewed 3.93.0), linked into the app only; a network gate lets only event batches out, and only with a yes. Without the project token in `Secrets/`, nothing is asked or sent. The privacy manifest adds Product Interaction, Other Usage Data and Other Diagnostic Data, none linked or tracking.
+
 ### Added
 
 - **Jog for It Plus** (build 1.0 (3)): £3.99 a month or £24.99 a year, 7 days free for a new Apple Account. Plus adds the Chipmunk, Robot and Movie trailer coach voices, kilometre splits, the month in review, run reels and shoe mileage. Everything the lock does stays free (App Review guideline 4.10), and the lock, runs and unlocking never ask about Plus. The paywall opens only from a Plus feature or Settings' Plus card, never in onboarding or after an unlock, and shows what Apple asks for: the plan and its length, the billed price biggest, the free week, how to cancel, Restore, Terms of Use and Privacy.

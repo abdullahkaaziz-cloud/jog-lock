@@ -439,6 +439,9 @@ struct ReelPreview: View {
                 Label("Share the reel", systemImage: "square.and.arrow.up")
             }
             .buttonStyle(.jlPrimary)
+            .simultaneousGesture(TapGesture().onEnded {
+                Analytics.send(.runShared(.reel, action: .share))
+            })
             Text("Save it to Photos from the share sheet to post it on TikTok or Instagram.")
                 .font(.footnote)
                 .foregroundStyle(JL.ink2)
