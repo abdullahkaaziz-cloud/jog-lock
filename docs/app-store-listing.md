@@ -85,3 +85,10 @@ then on version 1.0, then Submit for Review.
 Data Collection: Purchases → Purchase History (App Functionality, Analytics); Identifiers → Device ID (App Functionality,
 Analytics); Usage Data → Product Interaction (Analytics) and Other Usage Data (Analytics); Diagnostics → Other Diagnostic
 Data (Analytics). Each **not linked** to the user and **not** used for tracking. Nothing else.
+
+## TestFlight (15 Dec 2026)
+- Test Information saved: beta description, feedback email, privacy policy, contact, the build 4 review notes, no sign-in.
+- Groups: "Internal" (needed before an external group can exist; no testers) and "Testers" (external).
+- Build 1.0 (4) is in "Testers" with What to Test, sent to Beta App Review on 15 Dec.
+- Public link, open to anyone, no tester limit: https://testflight.apple.com/join/jY78BxYY. It works once Beta App Review
+  approves the build. Later builds of 1.0 added to the group usually need no new review.
