@@ -469,6 +469,9 @@ struct ShareRunView: View {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(.jlPrimary)
+                    .simultaneousGesture(TapGesture().onEnded {
+                        Analytics.send(.runShared(.card, action: .share))
+                    })
                 }
             }
         }
@@ -498,6 +501,9 @@ struct ShareRunView: View {
             PHPhotoLibrary.shared().performChanges {
                 PHAssetChangeRequest.creationRequestForAsset(from: image)
             } completionHandler: { done, _ in
+                if done {
+                    Analytics.send(.runShared(.card, action: .save))
+                }
                 Task { @MainActor in saved = done ? "Saved to Photos." : "Couldn't save it. Try Share instead." }
             }
         }

@@ -200,6 +200,7 @@ struct PlanView: View {
 
     private func save() {
         let old = lock.plan
+        let changed = draft != old || (draft.kind == .daily && dailyKm != targetKm)
         if draft.kind == .fiveK && old.kind != .fiveK {
             lock.startFiveK(restDays: draft.restDays)
         } else if draft != old {
@@ -207,6 +208,21 @@ struct PlanView: View {
         }
         if draft.kind == .daily && dailyKm != targetKm {
             targetKm = dailyKm
+        }
+        if changed {
+            // Usage data, for someone who said yes: the plan and a band of
+            // its daily distance, never a run.
+            let km = switch draft.kind {
+            case .daily: dailyKm
+            case .weekly: draft.weeklyMeters / 1000 / Double(max(1, draft.runDaysPerWeek))
+            case .fiveK: 1.0
+            }
+            let plan: AnalyticsEvent.Plan = switch draft.kind {
+            case .daily: .daily
+            case .weekly: .weekly
+            case .fiveK: .fiveK
+            }
+            Analytics.send(.planChanged(plan: plan, goal: .init(km: km)))
         }
         dismiss()
     }

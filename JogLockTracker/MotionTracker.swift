@@ -36,6 +36,11 @@ final class MotionTracker {
         return status == .denied || status == .restricted
     }
 
+    /// Not asked yet: iOS asks when a run first counts steps.
+    static var isUndetermined: Bool {
+        CMPedometer.authorizationStatus() == .notDetermined
+    }
+
     /// Starts updates. Step counts are cumulative from `date`, so after a
     /// relaunch the first update includes steps taken while the app was gone.
     func start(from date: Date) {

@@ -62,8 +62,9 @@ sandbox.
 
 ## Declared to Apple
 - **App Privacy**, which was "Data Not Collected": **Purchases → Purchase History** and **Identifiers → Device ID** (the
-  random ID). Both are not linked to identity and not used for tracking, for App Functionality and Analytics. These match
-  `JogLockTracker/PrivacyInfo.xcprivacy`.
+  random ID), for App Functionality and Analytics; with usage data (build 4, `docs/analytics.md`) also **Usage Data →
+  Product Interaction** and **Other Usage Data**, and **Diagnostics → Other Diagnostic Data**, for Analytics. None is
+  linked to identity or used for tracking. These match `JogLockTracker/PrivacyInfo.xcprivacy`.
 - **Description:** Plus features marked, and the Terms of Use link (Apple's standard EULA).
 - **Privacy policy** (the website's /privacy/): RevenueCat, what it gets and when, its DPA, how long it's kept and how to
   delete it.

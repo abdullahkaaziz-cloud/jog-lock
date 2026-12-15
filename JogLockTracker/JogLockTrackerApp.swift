@@ -8,6 +8,7 @@
 //
 
 import CloudKit
+import JogLockCore
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -18,6 +19,9 @@ struct JogLockTrackerApp: App {
     @StateObject private var tracker = RunTracker.shared
     @StateObject private var lock = AppLock.shared
     @StateObject private var plus = Plus.shared
+    /// Usage data: the person's answer, and the SDK started only with a yes.
+    @StateObject private var analytics = Analytics.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -25,6 +29,11 @@ struct JogLockTrackerApp: App {
                 .environmentObject(tracker)
                 .environmentObject(lock)
                 .modifier(PlusLifecycle(plus: plus))
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active {
+                        Analytics.send(.appOpened)
+                    }
+                }
                 #if DEBUG
                 .sheet(isPresented: .constant(ScreenshotDemo.look == "paywall")) {
                     PaywallView(request: PaywallRequest(feature: nil))

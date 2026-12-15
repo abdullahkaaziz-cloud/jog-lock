@@ -122,6 +122,7 @@ final class LockBuddies: ObservableObject {
                                 mode: mode))
             inviteURL = url
             UserDefaults.standard.set(url, forKey: Keys.invite)
+            Analytics.send(.buddyTeam(.created))
             try await subscribe()
             await shareStatus()
         } catch {
@@ -141,6 +142,7 @@ final class LockBuddies: ObservableObject {
             _ = try await container.accept(metadata)
             let zone = metadata.share.recordID.zoneID
             remember(Membership(role: .member, zoneName: zone.zoneName, ownerName: zone.ownerName, mode: .together))
+            Analytics.send(.buddyTeam(.joined))
             try await subscribe()
             await shareStatus()
             await sync(reason: "joined")
@@ -165,6 +167,7 @@ final class LockBuddies: ObservableObject {
         } catch {
             // Already gone is fine; the team ends here either way.
         }
+        Analytics.send(.buddyTeam(.left))
         forget()
     }
 

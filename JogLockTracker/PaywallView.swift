@@ -23,6 +23,8 @@ struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var plan: PlusPlan = .yearly
+    /// How it closed, for usage data.
+    @State private var result: AnalyticsEvent.PaywallResult = .dismissed
 
     /// Apple's standard licence agreement, which the App Store page uses.
     static let termsOfUse = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
@@ -56,6 +58,12 @@ struct PaywallView: View {
                 await plus.loadOffer()
             }
         }
+        .onAppear {
+            Analytics.send(.paywallViewed(source: request.source))
+        }
+        .onDisappear {
+            Analytics.send(.paywallClosed(source: request.source, result: result))
+        }
         .onChange(of: plus.hasPlus) { _, has in
             if has {
                 dismiss()
@@ -82,7 +90,11 @@ struct PaywallView: View {
                 .foregroundStyle(JL.redText)
             Spacer()
             Button("Restore") {
-                Task { _ = await plus.restore() }
+                Task {
+                    if await plus.restore() {
+                        result = .restored
+                    }
+                }
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(JL.ink2)
@@ -205,7 +217,11 @@ struct PaywallView: View {
                     .multilineTextAlignment(.center)
             }
             Button {
-                Task { _ = await plus.start(plan) }
+                Task {
+                    if await plus.start(plan) == .purchased {
+                        result = .purchased
+                    }
+                }
             } label: {
                 if plus.busy {
                     ProgressView()

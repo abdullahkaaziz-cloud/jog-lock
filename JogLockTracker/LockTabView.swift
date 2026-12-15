@@ -79,14 +79,23 @@ struct LockTab: View {
                 }
             }
             .sheet(item: $limitAsk, onDismiss: { pendingPick = nil }) { ask in
-                ChoiceLimitSheet(ask: ask, keep: keepOnly, getPlus: getPlus, close: { limitAsk = nil })
+                ChoiceLimitSheet(ask: ask, keep: { app in
+                    Analytics.send(.freeLimit(ask.kind.analytics, answer: .kept, place: .lockTab))
+                    keepOnly(app)
+                }, getPlus: {
+                    Analytics.send(.freeLimit(ask.kind.analytics, answer: .plus, place: .lockTab))
+                    getPlus(from: ask.kind == .ended ? .ended : .limit)
+                }, close: {
+                    Analytics.send(.freeLimit(ask.kind.analytics, answer: .closed, place: .lockTab))
+                    limitAsk = nil
+                })
             }
             .paywall($paywall)
             .onChange(of: plus.hasPlus) { _, has in
                 // Plus started from the question: the pick it was about is saved.
                 if has, let waiting = waitingForPlus {
                     waitingForPlus = nil
-                    lock.choose(waiting)
+                    choose(waiting)
                 }
             }
             .onChange(of: paywall) { _, request in
@@ -336,7 +345,7 @@ struct LockTab: View {
                 .buttonStyle(JLSmallButtonStyle(fill: JL.ink, text: JL.paper))
                 .disabled(lock.isLocked)
                 Button("Get Plus") {
-                    paywall = PaywallRequest(feature: .apps)
+                    paywall = PaywallRequest(feature: .apps, source: .ended)
                 }
                 .buttonStyle(.jlSmall)
             }
@@ -593,7 +602,7 @@ struct LockTab: View {
     private func pickerClosed(with new: FamilyActivitySelection) {
         guard let ask = LimitAsk.check(new, typed: lock.websites, saved: lock.selection, savedTyped: lock.websites,
                                        locked: lock.isLocked, limit: plus.choiceLimit) else {
-            lock.choose(new)
+            choose(new)
             return
         }
         pendingPick = new
@@ -603,23 +612,33 @@ struct LockTab: View {
         }
     }
 
+    /// Saves a pick, and counts it in usage data (how many, never which).
+    private func choose(_ new: FamilyActivitySelection) {
+        let changed = new != lock.selection
+        lock.choose(new)
+        if changed {
+            Analytics.send(.appsChosen(apps: new.applicationTokens.count, categories: new.categoryTokens.count,
+                                       websites: new.webDomainTokens.count + lock.websites.count, place: .lockTab))
+        }
+    }
+
     /// The free plan's one app: only it stays locked, and any websites typed
     /// in go with the rest. Only asked while the apps aren't locked.
     private func keepOnly(_ app: ApplicationToken) {
         limitAsk = nil
-        lock.choose(LimitAsk.only(app))
         if !lock.websites.isEmpty {
             lock.removeWebsites(lock.websites)
         }
+        choose(LimitAsk.only(app))
     }
 
     /// The paywall, once the question has gone.
-    private func getPlus() {
+    private func getPlus(from source: PaywallRequest.Source) {
         waitingForPlus = pendingPick
         limitAsk = nil
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(600))
-            paywall = PaywallRequest(feature: .apps)
+            paywall = PaywallRequest(feature: .apps, source: source)
         }
     }
 

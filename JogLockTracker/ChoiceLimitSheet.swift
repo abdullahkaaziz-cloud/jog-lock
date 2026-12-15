@@ -88,6 +88,18 @@ struct LimitAsk: Identifiable {
     }
 }
 
+extension LimitAsk.Kind {
+    /// The question's name in usage data.
+    var analytics: AnalyticsEvent.Limit {
+        switch self {
+        case .choose: .choose
+        case .onlyInPlus: .onlyInPlus
+        case .lockedAdd: .lockedAdd
+        case .ended: .ended
+        }
+    }
+}
+
 /// "Free locks 1 app": keep one of these, or get Plus. Closing it keeps
 /// what was saved before.
 struct ChoiceLimitSheet: View {

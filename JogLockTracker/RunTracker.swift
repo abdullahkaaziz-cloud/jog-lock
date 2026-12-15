@@ -89,6 +89,9 @@ final class RunTracker: NSObject, ObservableObject {
     private var intervalVariant = 0
     private var intervalTask: Task<Void, Never>?
     private var niceTryDetector = NiceTryDetector()
+    /// iOS asks for Motion & Fitness during this run: its answer is sent
+    /// (with a yes to usage data) when the run ends.
+    private var motionAsked = false
     private let speaker = VoiceSpeaker()
     private let liveActivity = RunActivityController()
     private var treadmill: TreadmillCounter?
@@ -186,6 +189,15 @@ final class RunTracker: NSObject, ObservableObject {
         writer?.close()
         writer = nil
 
+        let outcome: AnalyticsEvent.RunOutcome = countedTargetReached ? .goalMet
+            : (!MotionTracker.canCountSteps || MotionTracker.isDenied) ? .notCounted : .stoppedEarly
+        Analytics.send(.runFinished(mode: runMode == .treadmill ? .treadmill : .outdoor, outcome: outcome))
+        if motionAsked {
+            motionAsked = false
+            Analytics.send(.motionPermission(!MotionTracker.canCountSteps ? .unavailable
+                : MotionTracker.isDenied ? .refused : .allowed))
+        }
+
         let summary = makeSummary(id: id, endedAt: end)
         try? RunStore.onDevice.save(summary)
         lastFinishedRun = summary
@@ -214,8 +226,14 @@ final class RunTracker: NSObject, ObservableObject {
 
     private func startRun() async {
         let newMode = mode
+        motionAsked = MotionTracker.canCountSteps && MotionTracker.isUndetermined
         if newMode == .outdoor {
+            let locationAsked = manager.authorizationStatus == .notDetermined
             guard await ensureLocationAuthorization() else {
+                if locationAsked {
+                    Analytics.send(.locationPermission(.refused))
+                }
+                Analytics.send(.runProblem(.locationOff))
                 status = .idle
                 warning = "Location is off for Jog for It, so outdoor runs can't be measured. A treadmill run doesn't need it."
                 warningOpensSettings = true
@@ -226,7 +244,11 @@ final class RunTracker: NSObject, ObservableObject {
             if manager.accuracyAuthorization == .reducedAccuracy {
                 try? await manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "RunDistance")
             }
+            if locationAsked {
+                Analytics.send(.locationPermission(manager.accuracyAuthorization == .reducedAccuracy ? .approximate : .allowed))
+            }
             if manager.accuracyAuthorization == .reducedAccuracy {
+                Analytics.send(.runProblem(.approximateLocation))
                 warning = "Precise Location is off, so outdoor distances will be wrong."
                 warningOpensSettings = true
             }
@@ -234,8 +256,10 @@ final class RunTracker: NSObject, ObservableObject {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         guard status == .requestingPermission else { return }
         if !MotionTracker.canCountSteps {
+            Analytics.send(.runProblem(.noStepCounter))
             warning = "This iPhone can't count steps, so distance can't be checked and won't count."
         } else if MotionTracker.isDenied {
+            Analytics.send(.runProblem(.motionOff))
             warning = "Motion & Fitness is off, so your steps can't be checked and this run won't count towards unlocking."
             warningOpensSettings = true
         }
@@ -245,6 +269,7 @@ final class RunTracker: NSObject, ObservableObject {
             try RunStore.onDevice.createDirectory(for: id)
             writer = try RunLogWriter(url: RunStore.onDevice.rawLogURL(for: id))
         } catch {
+            Analytics.send(.runProblem(.logFailed))
             status = .idle
             warning = "Couldn't create the run log: \(error.localizedDescription)"
             return
@@ -292,6 +317,8 @@ final class RunTracker: NSObject, ObservableObject {
 
         writeHeader(at: now)
         logEvent("start")
+        Analytics.send(.runStarted(mode: newMode == .treadmill ? .treadmill : .outdoor,
+                                   locked: AppLock.shared.isLocked))
         if newMode == .outdoor {
             beginUpdates()
         } else {
@@ -361,6 +388,7 @@ final class RunTracker: NSObject, ObservableObject {
                 }
             } catch {
                 self?.logEvent("updatesError", detail: String(describing: error))
+                Analytics.send(.runProblem(.locationStopped))
                 self?.warning = "Location updates stopped: \(error.localizedDescription)"
             }
         }
@@ -470,6 +498,7 @@ final class RunTracker: NSObject, ObservableObject {
         if let event = niceTryDetector.check(gateTotals, at: time.timeIntervalSince1970) {
             niceTry = event
             logEvent("niceTry", detail: event.kind.rawValue)
+            Analytics.send(.runProblem(event.kind == .vehicle ? .vehicle : .stepsDontMatch))
             say(.niceTry(event.kind))
         }
         let live = gateTotals.countedMeters + gateTotals.pendingMeters
