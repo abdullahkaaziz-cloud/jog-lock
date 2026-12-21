@@ -7,6 +7,7 @@
 //  Shared through iCloud: a first name and today's distance, nothing else.
 //
 
+import CloudKit
 import JogLockCore
 import SwiftUI
 
@@ -61,7 +62,11 @@ struct BuddiesScreen: View {
             Text(buddies.problem ?? "")
         }
         .task {
+            await buddies.checkAccount()
             await buddies.sync(reason: "screen")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .CKAccountChanged)) { _ in
+            Task { await buddies.checkAccount() }
         }
     }
 
@@ -69,6 +74,17 @@ struct BuddiesScreen: View {
 
     @ViewBuilder
     private var newTeam: some View {
+        if let reason = buddies.accountProblem {
+            Label {
+                Text(reason)
+            } icon: {
+                Image(systemName: "icloud.slash")
+            }
+            .font(.subheadline)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(JL.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel("Your first name")
             TextField("So your buddy knows it's you", text: $buddies.name)
@@ -92,7 +108,7 @@ struct BuddiesScreen: View {
             }
         }
         .buttonStyle(.jlInk)
-        .disabled(buddies.busy)
+        .disabled(buddies.busy || buddies.accountProblem != nil)
         Text("You'll get a link to send them. They need Jog for It and iCloud.")
             .font(.footnote)
             .foregroundStyle(JL.ink2)

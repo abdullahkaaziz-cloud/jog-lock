@@ -44,6 +44,9 @@ final class LockBuddies: ObservableObject {
     @Published private(set) var inviteURL: URL?
     @Published private(set) var busy = false
     @Published var problem: String?
+    /// Why iCloud can't be used for a team on this iPhone right now, if it
+    /// can't; nil when it can or hasn't been checked yet.
+    @Published private(set) var accountProblem: String?
     @Published var name: String {
         didSet { UserDefaults.standard.set(name, forKey: Keys.name) }
     }
@@ -95,6 +98,35 @@ final class LockBuddies: ObservableObject {
 
     private var myRecordName: String {
         "status-" + me
+    }
+
+    // MARK: - The iCloud account
+
+    /// Checks this iPhone's iCloud account, so the buddy screen can say up
+    /// front that a team needs iCloud, rather than failing on a tap.
+    func checkAccount() async {
+        do {
+            accountProblem = Self.message(for: try await container.accountStatus())
+        } catch {
+            // Couldn't tell: let making a team try, and say why if it fails.
+            accountProblem = nil
+        }
+    }
+
+    static func message(for status: CKAccountStatus) -> String? {
+        switch status {
+        case .available, .couldNotDetermine:
+            nil
+        case .noAccount:
+            "Lock buddies use iCloud. Sign in to iCloud in iPhone Settings to make or join a team. "
+                + "Everything else in Jog for It works without it."
+        case .restricted:
+            "iCloud is restricted on this iPhone (by Screen Time or a profile), so lock buddies can't be used here."
+        case .temporarilyUnavailable:
+            "iCloud isn't ready on this iPhone yet. Open iPhone Settings → your name and finish signing in, then come back."
+        @unknown default:
+            nil
+        }
     }
 
     // MARK: - Making and joining a team
@@ -324,7 +356,8 @@ final class LockBuddies: ObservableObject {
             return "Your iCloud storage is full, so iCloud won't save the team. Free up some space in "
                 + "Settings → your name → iCloud, then try again."
         default:
-            return "iCloud said no: \(error.localizedDescription) (code \(error.code.rawValue))"
+            // The code stays in the message so a report can say what happened.
+            return "iCloud couldn't do that just now (error \(error.code.rawValue)). Try again in a minute."
         }
     }
 }

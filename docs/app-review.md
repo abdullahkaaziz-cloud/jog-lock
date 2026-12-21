@@ -1,6 +1,6 @@
 # App Review: notes and replies for Jog for It 1.0 (4)
 
-Pasted into App Store Connect → 1.0 → App Review Information → Notes (under 4,000 characters; this is 3559).
+Pasted into App Store Connect → 1.0 → App Review Information → Notes (under 4,000 characters; this is 3954).
 The free-plan wording follows Tilawah Key's, which App Review accepted on 14 Dec 2026.
 
 ## Review notes
@@ -35,7 +35,8 @@ PERMISSIONS, EACH ASKED IN CONTEXT
 USAGE DATA
 The first run asks once whether to share usage data, with two equal buttons; nothing is sent before a yes, and Settings > Privacy turns it off. Events go to PostHog in the EU with a random ID. Never runs, routes, location, distances, steps, health data, app names or the IP address.
 
-Lock buddies (optional) need two devices with different iCloud accounts; there is no server of ours. iPhone only.
+LOCK BUDDIES (OPTIONAL)
+Two people link their locks through their own iCloud; there is no server of ours. To try it: two iPhones on different iCloud accounts, Lock tab > Lock buddy > Make a team, then open the link on the second iPhone. Each phone shares only a first name the user types and today's distance. Either person can leave at any time, which puts their lock back on their own running; a team never locks apps already open that day. Without iCloud, the screen says so and the rest of the app works.
 ```
 
 ## Replying to App Review

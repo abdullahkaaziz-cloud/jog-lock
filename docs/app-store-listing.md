@@ -49,7 +49,7 @@ The free plan locks one app at a time. Plus, a subscription, adds:
 Plus is monthly or yearly, with a 7-day free trial for new subscribers. Payment is charged to your Apple Account when you confirm, or when the free trial ends. It renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple Account's subscriptions.
 
 PRIVATE BY DESIGN
-• Your runs and routes stay on your iPhone. No account, no ads.
+• Your runs and routes stay on your iPhone. No account, no ads. A lock buddy sees only your first name and today's distance.
 • Usage data is shared only if you say yes, and never your runs, routes or apps.
 • Screen Time keeps the apps you lock private, even from us.
 
