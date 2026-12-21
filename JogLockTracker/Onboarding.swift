@@ -187,6 +187,9 @@ struct OnboardingView: View {
 
     // MARK: - Welcome
 
+    // Each page's copy scrolls when it doesn't fit (an iPhone SE, or large
+    // text), so nothing is cut short with "…"; its button stays at the bottom.
+
     /// The copy scrolls when it doesn't fit (an iPhone SE, or large text), so
     /// the headline wraps instead of being cut to "No run,…"; Get started
     /// stays at the bottom, always in reach.
@@ -268,17 +271,23 @@ struct OnboardingView: View {
     /// Before iOS's Screen Time request: what it's for and that iOS asks
     /// next, and one button that always asks.
     private var screenTime: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Locked by Apple's Screen Time")
-                .font(.jlHeading(30, relativeTo: .largeTitle))
-            VStack(alignment: .leading, spacing: 14) {
-                point("lock.fill", "Jog for It uses Screen Time to lock the apps you pick and open them again when you've run. Only iOS knows which apps they are.")
-                point("bell.fill", "Notifications tell you when your apps open, and let a locked app's Run now button bring you here.")
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("Locked by Apple's Screen Time")
+                        .font(.jlHeading(30, relativeTo: .largeTitle))
+                    VStack(alignment: .leading, spacing: 14) {
+                        point("lock.fill", "Jog for It uses Screen Time to lock the apps you pick and open them again when you've run. Only iOS knows which apps they are.")
+                        point("bell.fill", "Notifications tell you when your apps open, and let a locked app's Run now button bring you here.")
+                    }
+                    Text("iOS asks for Screen Time access next, then for notifications.")
+                        .font(.subheadline)
+                        .foregroundStyle(JL.ink2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text("iOS asks for Screen Time access next, then for notifications.")
-                .font(.subheadline)
-                .foregroundStyle(JL.ink2)
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
             Button("Continue") {
                 guard !asking else { return }
                 asking = true
@@ -303,60 +312,66 @@ struct OnboardingView: View {
     }
 
     private var apps: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Which apps steal your time?")
-                    .font(.jlHeading(30, relativeTo: .largeTitle))
-                Text("You pick them from Apple's Screen Time list. Only iOS knows which apps they are.")
-                    .font(.body)
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Which apps steal your time?")
+                            .font(.jlHeading(30, relativeTo: .largeTitle))
+                        Text("You pick them from Apple's Screen Time list. Only iOS knows which apps they are.")
+                            .font(.body)
+                            .foregroundStyle(JL.ink2)
+                    }
+                    VStack(alignment: .leading, spacing: 14) {
+                        if picked > 0 {
+                            HStack {
+                                Text("\(picked) \(picked == 1 ? "app" : "apps") to lock")
+                                    .font(.headline)
+                                Spacer()
+                                Button("Change", action: choose)
+                                    .buttonStyle(.jlSmall)
+                            }
+                            FlowNames(selection: selection)
+                        } else {
+                            Button(action: choose) {
+                                Label(plus.choiceLimit == nil ? "Choose apps" : "Choose an app", systemImage: "apps.iphone")
+                            }
+                            .buttonStyle(.jlInk)
+                        }
+                        if plus.choiceLimit == nil {
+                            Rectangle()
+                                .fill(Color(hex: 0xEDE7DB))
+                                .frame(height: 1)
+                            websitesRow
+                        }
+                    }
+                    .padding(16)
+                    .background(JL.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    if plus.choiceLimit != nil {
+                        Label {
+                            Text("The free plan locks one app at a time. You can lock more with Plus later, from the Lock tab.")
+                        } icon: {
+                            Image(systemName: "1.circle.fill")
+                                .foregroundStyle(JL.redText)
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(JL.ink2)
+                    }
+                    Label {
+                        Text(plus.choiceLimit == nil
+                             ? "You can add apps any time. Removing them, or turning the lock off, waits until you've run."
+                             : "Once it's locked, changing it or turning the lock off waits until you've run.")
+                    } icon: {
+                        Image(systemName: "lock.fill")
+                            .foregroundStyle(JL.redText)
+                    }
+                    .font(.subheadline)
                     .foregroundStyle(JL.ink2)
-            }
-            VStack(alignment: .leading, spacing: 14) {
-                if picked > 0 {
-                    HStack {
-                        Text("\(picked) \(picked == 1 ? "app" : "apps") to lock")
-                            .font(.headline)
-                        Spacer()
-                        Button("Change", action: choose)
-                            .buttonStyle(.jlSmall)
-                    }
-                    FlowNames(selection: selection)
-                } else {
-                    Button(action: choose) {
-                        Label(plus.choiceLimit == nil ? "Choose apps" : "Choose an app", systemImage: "apps.iphone")
-                    }
-                    .buttonStyle(.jlInk)
                 }
-                if plus.choiceLimit == nil {
-                    Rectangle()
-                        .fill(Color(hex: 0xEDE7DB))
-                        .frame(height: 1)
-                    websitesRow
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(16)
-            .background(JL.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            if plus.choiceLimit != nil {
-                Label {
-                    Text("The free plan locks one app at a time. You can lock more with Plus later, from the Lock tab.")
-                } icon: {
-                    Image(systemName: "1.circle.fill")
-                        .foregroundStyle(JL.redText)
-                }
-                .font(.subheadline)
-                .foregroundStyle(JL.ink2)
-            }
-            Label {
-                Text(plus.choiceLimit == nil
-                     ? "You can add apps any time. Removing them, or turning the lock off, waits until you've run."
-                     : "Once it's locked, changing it or turning the lock off waits until you've run.")
-            } icon: {
-                Image(systemName: "lock.fill")
-                    .foregroundStyle(JL.redText)
-            }
-            .font(.subheadline)
-            .foregroundStyle(JL.ink2)
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
             Button("Continue") {
                 go(.distance)
             }
@@ -409,109 +424,115 @@ struct OnboardingView: View {
     // MARK: - Distance
 
     private var distance: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if screenTimeRefused && !lock.isAuthorized {
-                Label {
-                    Text("Without Screen Time, Jog for It can track your runs but can't lock apps. You can turn it on later from the Lock tab.")
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                }
-                .font(.subheadline)
-                .padding(12)
-                .background(JL.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
-            Text("How far for your apps back?")
-                .font(.jlHeading(30, relativeTo: .largeTitle))
-            if fiveK {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("The 5K plan")
-                        .font(.headline)
-                    Text("Week 1: \(FiveKWeek.all[0].intervalsText.lowercased()), \(Format.shortDistance(FiveKWeek.all[0].meters)) a run, three runs a week. Nine weeks to 5 km.")
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if screenTimeRefused && !lock.isAuthorized {
+                        Label {
+                            Text("Without Screen Time, Jog for It can track your runs but can't lock apps. You can turn it on later from the Lock tab.")
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
                         .font(.subheadline)
-                        .foregroundStyle(JL.ink2)
+                        .padding(12)
+                        .background(JL.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    Text("How far for your apps back?")
+                        .font(.jlHeading(30, relativeTo: .largeTitle))
+                    if fiveK {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("The 5K plan")
+                                .font(.headline)
+                            Text("Week 1: \(FiveKWeek.all[0].intervalsText.lowercased()), \(Format.shortDistance(FiveKWeek.all[0].meters)) a run, three runs a week. Nine weeks to 5 km.")
+                                .font(.subheadline)
+                                .foregroundStyle(JL.ink2)
+                        }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(JL.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    } else {
+                        VStack(spacing: 6) {
+                            HStack {
+                                Button {
+                                    km = km > 0.5 ? km - 0.5 : 0.2
+                                } label: {
+                                    Image(systemName: "minus")
+                                }
+                                .buttonStyle(JLRoundButtonStyle(size: 52))
+                                Spacer()
+                                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                    Text(String(format: "%.1f", km))
+                                        .jlNumber(72)
+                                    Text("KM")
+                                        .font(.jlHeading(22))
+                                }
+                                Spacer()
+                                Button {
+                                    km = km < 0.5 ? 0.5 : min(20, km + 0.5)
+                                } label: {
+                                    Image(systemName: "plus")
+                                }
+                                .buttonStyle(JLRoundButtonStyle(size: 52))
+                            }
+                            Text(km < 1 ? "a day · a few minutes, walking is fine"
+                                 : "a day · about \(Int((km * 6.5 / 5).rounded()) * 5) minutes at an easy pace")
+                                .font(.subheadline)
+                                .foregroundStyle(JL.ink2)
+                        }
+                        HStack(spacing: 8) {
+                            ForEach([1.0, 2.0, 3.0, 5.0], id: \.self) { preset in
+                                Button("\(Int(preset)) km") {
+                                    km = preset
+                                }
+                                .buttonStyle(JLSmallButtonStyle(fill: km == preset ? JL.ink : JL.sand, text: km == preset ? JL.paper : JL.ink))
+                                .frame(maxWidth: .infinity)
+                            }
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 4) {
+                            Text("Rest days")
+                                .font(.subheadline.weight(.bold))
+                            Text("· apps open all day")
+                                .font(.subheadline)
+                                .foregroundStyle(JL.ink2)
+                        }
+                        WeekdayPicker(selected: Binding(get: { restDays }, set: { days in
+                            if days.count <= RunPlan.mostRestDays {
+                                restDays = days
+                            }
+                        }), firstWeekday: Calendar.current.firstWeekday)
+                    }
+                    Button {
+                        fiveK.toggle()
+                        restDays = fiveK ? RunPlan.fiveKRestDays : []
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text("5K")
+                                .font(.jlHeading(17))
+                                .foregroundStyle(JL.card)
+                                .frame(width: 48, height: 48)
+                                .background(fiveK ? JL.red : JL.ink, in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(fiveK ? "Back to a daily distance" : "New to running?")
+                                    .font(.headline)
+                                Text(fiveK ? "The same distance each run day instead." : "The 5K plan: nine weeks from walk–run to 5 km, three runs a week.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(JL.ink2)
+                            }
+                            .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(14)
+                        .background(JL.sand, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(JL.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            } else {
-                VStack(spacing: 6) {
-                    HStack {
-                        Button {
-                            km = km > 0.5 ? km - 0.5 : 0.2
-                        } label: {
-                            Image(systemName: "minus")
-                        }
-                        .buttonStyle(JLRoundButtonStyle(size: 52))
-                        Spacer()
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(String(format: "%.1f", km))
-                                .jlNumber(72)
-                            Text("KM")
-                                .font(.jlHeading(22))
-                        }
-                        Spacer()
-                        Button {
-                            km = km < 0.5 ? 0.5 : min(20, km + 0.5)
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .buttonStyle(JLRoundButtonStyle(size: 52))
-                    }
-                    Text(km < 1 ? "a day · a few minutes, walking is fine"
-                         : "a day · about \(Int((km * 6.5 / 5).rounded()) * 5) minutes at an easy pace")
-                        .font(.subheadline)
-                        .foregroundStyle(JL.ink2)
-                }
-                HStack(spacing: 8) {
-                    ForEach([1.0, 2.0, 3.0, 5.0], id: \.self) { preset in
-                        Button("\(Int(preset)) km") {
-                            km = preset
-                        }
-                        .buttonStyle(JLSmallButtonStyle(fill: km == preset ? JL.ink : JL.sand, text: km == preset ? JL.paper : JL.ink))
-                        .frame(maxWidth: .infinity)
-                    }
-                }
             }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 4) {
-                    Text("Rest days")
-                        .font(.subheadline.weight(.bold))
-                    Text("· apps open all day")
-                        .font(.subheadline)
-                        .foregroundStyle(JL.ink2)
-                }
-                WeekdayPicker(selected: Binding(get: { restDays }, set: { days in
-                    if days.count <= RunPlan.mostRestDays {
-                        restDays = days
-                    }
-                }), firstWeekday: Calendar.current.firstWeekday)
-            }
-            Button {
-                fiveK.toggle()
-                restDays = fiveK ? RunPlan.fiveKRestDays : []
-            } label: {
-                HStack(spacing: 12) {
-                    Text("5K")
-                        .font(.jlHeading(17))
-                        .foregroundStyle(JL.card)
-                        .frame(width: 48, height: 48)
-                        .background(fiveK ? JL.red : JL.ink, in: Circle())
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(fiveK ? "Back to a daily distance" : "New to running?")
-                            .font(.headline)
-                        Text(fiveK ? "The same distance each run day instead." : "The 5K plan: nine weeks from walk–run to 5 km, three runs a week.")
-                            .font(.subheadline)
-                            .foregroundStyle(JL.ink2)
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .background(JL.sand, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
             Button("Continue") {
                 go(.ready)
             }
@@ -526,38 +547,44 @@ struct OnboardingView: View {
     }
 
     private var ready: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            TrackView(progress: 0) {
-                VStack(spacing: 4) {
-                    let big = Format.bigDistance(targetMeters)
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(big.value)
-                            .jlNumber(56)
-                        Text(big.unit)
-                            .font(.jlHeading(18))
-                            .textCase(.uppercase)
+        VStack(spacing: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    TrackView(progress: 0) {
+                        VStack(spacing: 4) {
+                            let big = Format.bigDistance(targetMeters)
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                Text(big.value)
+                                    .jlNumber(56)
+                                Text(big.unit)
+                                    .font(.jlHeading(18))
+                                    .textCase(.uppercase)
+                            }
+                            Text("To unlock today")
+                                .font(.footnote.weight(.heavy))
+                                .tracking(1.3)
+                                .textCase(.uppercase)
+                            if picked > 0 {
+                                AppTiles(selection: selection, size: 26, border: JL.infield)
+                            }
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     }
-                    Text("To unlock today")
-                        .font(.footnote.weight(.heavy))
-                        .tracking(1.3)
-                        .textCase(.uppercase)
-                    if picked > 0 {
-                        AppTiles(selection: selection, size: 26, border: JL.infield)
+                    .frame(height: 210)
+                    Text("You're set.")
+                        .font(.jlDisplay(44))
+                        .tracking(-1.8)
+                    VStack(alignment: .leading, spacing: 14) {
+                        point("calendar", "**\(fiveK ? "The 5K plan" : "\(Format.shortDistance(targetMeters)) a day")** unlocks your apps until the day ends.\(restText)")
+                        point("plus.circle", "**Run further, bank time.** Each extra km saves \(Int(lock.rules.minutesPerExtraKm)) minutes for a day you can't run.")
+                        point("arrow.uturn.backward.circle", "**Really need it now?** Borrow \(Int(lock.rules.borrowMinutes)) minutes. Tomorrow's run goes up by \(Format.shortDistance(lock.rules.borrowMeters)).")
                     }
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: 210)
-            Text("You're set.")
-                .font(.jlDisplay(44))
-                .tracking(-1.8)
-            VStack(alignment: .leading, spacing: 14) {
-                point("calendar", "**\(fiveK ? "The 5K plan" : "\(Format.shortDistance(targetMeters)) a day")** unlocks your apps until the day ends.\(restText)")
-                point("plus.circle", "**Run further, bank time.** Each extra km saves \(Int(lock.rules.minutesPerExtraKm)) minutes for a day you can't run.")
-                point("arrow.uturn.backward.circle", "**Really need it now?** Borrow \(Int(lock.rules.borrowMinutes)) minutes. Tomorrow's run goes up by \(Format.shortDistance(lock.rules.borrowMeters)).")
-            }
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
             Button(action: finish) {
                 if picked > 0 || !lock.websites.isEmpty {
                     Label("Lock my apps", systemImage: "lock.fill")
