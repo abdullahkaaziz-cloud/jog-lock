@@ -187,7 +187,20 @@ struct OnboardingView: View {
 
     // MARK: - Welcome
 
+    /// Scrolls when it doesn't fit (an iPhone SE, or large text), so the
+    /// headline and copy wrap instead of being cut to "No run,…".
     private var welcome: some View {
+        GeometryReader { space in
+            ScrollView {
+                welcomeContent
+                    .frame(minHeight: space.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private var welcomeContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("JOG FOR IT")
                 .font(.jlHeading(16))
@@ -214,12 +227,13 @@ struct OnboardingView: View {
             Text("No run,\nno scroll.")
                 .font(.jlDisplay(64))
                 .tracking(-2.6)
-                .lineLimit(2)
                 .minimumScaleFactor(0.6)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 50)
             Text("Pick the apps that eat your day. They stay locked until you've run your distance. Then they're yours.")
                 .font(.title3)
                 .foregroundStyle(JL.ink2)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
             Spacer(minLength: 20)
             Button("Get started") {
@@ -230,6 +244,7 @@ struct OnboardingView: View {
                 .font(.footnote)
                 .foregroundStyle(JL.ink2)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 12)
         }
