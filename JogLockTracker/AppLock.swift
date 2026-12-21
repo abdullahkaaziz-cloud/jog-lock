@@ -325,13 +325,15 @@ final class AppLock: ObservableObject {
 
     /// Asks for Screen Time access (Face ID or passcode), and notifications
     /// for Run now and the 1-minute warning. True if Screen Time is allowed.
-    func authorize() async -> Bool {
+    /// The first run passes `reportingRefusal: false`: its own page says what
+    /// happens without Screen Time.
+    func authorize(reportingRefusal: Bool = true) async -> Bool {
         if !isAuthorized {
             do {
                 try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
-            } catch {
+            } catch where reportingRefusal {
                 problem = "Jog for It needs Screen Time access to lock apps. \(error.localizedDescription)"
-            }
+            } catch {}
             authorization = AuthorizationCenter.shared.authorizationStatus
         }
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])

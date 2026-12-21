@@ -187,20 +187,32 @@ struct OnboardingView: View {
 
     // MARK: - Welcome
 
-    /// Scrolls when it doesn't fit (an iPhone SE, or large text), so the
-    /// headline and copy wrap instead of being cut to "No run,…".
+    /// The copy scrolls when it doesn't fit (an iPhone SE, or large text), so
+    /// the headline wraps instead of being cut to "No run,…"; Get started
+    /// stays at the bottom, always in reach.
     private var welcome: some View {
-        GeometryReader { space in
+        VStack(spacing: 0) {
             ScrollView {
-                welcomeContent
-                    .frame(minHeight: space.size.height)
+                welcomeCopy
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            Button("Get started") {
+                go(analytics.asks ? .usageData : afterUsageData)
+            }
+            .buttonStyle(.jlPrimary)
+            .padding(.top, 16)
+            Text("Built on Apple's Screen Time. Your runs stay on your phone.")
+                .font(.footnote)
+                .foregroundStyle(JL.ink2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 12)
         }
     }
 
-    private var welcomeContent: some View {
+    private var welcomeCopy: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("JOG FOR IT")
                 .font(.jlHeading(16))
@@ -235,18 +247,6 @@ struct OnboardingView: View {
                 .foregroundStyle(JL.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
-            Spacer(minLength: 20)
-            Button("Get started") {
-                go(analytics.asks ? .usageData : afterUsageData)
-            }
-            .buttonStyle(.jlPrimary)
-            Text("Built on Apple's Screen Time. Your runs stay on your phone.")
-                .font(.footnote)
-                .foregroundStyle(JL.ink2)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 12)
         }
     }
 
@@ -283,7 +283,7 @@ struct OnboardingView: View {
                 guard !asking else { return }
                 asking = true
                 Task {
-                    let allowed = await lock.authorize()
+                    let allowed = await lock.authorize(reportingRefusal: false)
                     Analytics.send(.screenTimePermission(allowed ? .allowed : .refused, place: .firstRun))
                     asking = false
                     if allowed {
