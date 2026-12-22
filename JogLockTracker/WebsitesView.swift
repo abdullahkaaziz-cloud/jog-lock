@@ -33,7 +33,7 @@ struct WebsitesView: View {
                 }
                 if !lock.websites.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel("Blocked · \(lock.websites.count) of \(TypedWebsite.limit)")
+                        SectionLabel("\(lock.isAuthorized && lock.isEnabled ? "Blocked" : "Added, not blocked yet") · \(lock.websites.count) of \(TypedWebsite.limit)")
                         JLList {
                             ForEach(Array(lock.websites.enumerated()), id: \.element) { index, site in
                                 siteRow(site, isLast: index == lock.websites.count - 1)

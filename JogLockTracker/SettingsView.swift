@@ -258,7 +258,7 @@ struct UnbreakableSteps: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("1. Ask someone you trust to set a Screen Time passcode: Settings → Screen Time → Lock Screen Time Settings. Only they should know it.")
             Text("2. Check it: Settings → Screen Time → Apps with Screen Time Access → turn off Jog for It. It should ask for their code. Tap Cancel.")
-            Text("If your own Face ID or passcode works instead, it isn't locked down.")
+            Text("If your own Face ID, Touch ID or passcode works instead, it isn't locked down.")
         }
     }
 }
@@ -268,7 +268,7 @@ struct UnbreakableView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Otherwise anyone with your Face ID can turn off Jog for It's Screen Time access in Settings, and the lock with it.")
+                Text("Otherwise anyone with your Face ID, Touch ID or passcode can turn off Jog for It's Screen Time access in Settings, and the lock with it.")
                     .font(.subheadline)
                     .foregroundStyle(JL.ink2)
                 UnbreakableSteps()
