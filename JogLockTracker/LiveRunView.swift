@@ -466,8 +466,8 @@ struct HoldToFinishButton: View {
             .textCase(.uppercase)
             .foregroundStyle(JL.paper)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 16)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(alignment: .leading) {
                 GeometryReader { proxy in

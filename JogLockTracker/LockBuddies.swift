@@ -105,6 +105,13 @@ final class LockBuddies: ObservableObject {
     /// Checks this iPhone's iCloud account, so the buddy screen can say up
     /// front that a team needs iCloud, rather than failing on a tap.
     func checkAccount() async {
+        // CloudKit stops the app outright when it isn't signed for iCloud, as
+        // in the testers' unsigned simulator build. That build has no App
+        // Group either, which can be asked about safely.
+        guard LockStore.container != nil else {
+            accountProblem = "Lock buddies need a signed build of Jog for It."
+            return
+        }
         do {
             accountProblem = Self.message(for: try await container.accountStatus())
         } catch {

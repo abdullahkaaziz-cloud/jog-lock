@@ -69,6 +69,8 @@ struct OnboardingView: View {
     @State private var km = 3.0
     @State private var restDays: Set<Int> = []
     @State private var fiveK = false
+    /// The daily distance's rest days, kept while the 5K plan is picked.
+    @State private var dailyRestDays: Set<Int> = []
     @State private var editingWebsites = false
 
     private enum Page: Int, CaseIterable {
@@ -537,7 +539,12 @@ struct OnboardingView: View {
                     }
                     Button {
                         fiveK.toggle()
-                        restDays = fiveK ? RunPlan.fiveKRestDays : []
+                        if fiveK {
+                            dailyRestDays = restDays
+                            restDays = RunPlan.fiveKRestDays
+                        } else {
+                            restDays = dailyRestDays
+                        }
                     } label: {
                         HStack(spacing: 12) {
                             Text("5K")
@@ -655,6 +662,7 @@ struct OnboardingView: View {
             var plan = lock.plan
             plan.kind = .daily
             plan.restDays = restDays
+            plan.firstWeekday = Calendar.current.firstWeekday
             lock.setPlan(plan)
         }
         if picked > 0 || !lock.websites.isEmpty {

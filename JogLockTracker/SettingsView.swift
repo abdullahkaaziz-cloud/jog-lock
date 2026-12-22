@@ -161,6 +161,7 @@ struct SettingsView: View {
                 .padding(.bottom, 24)
             }
             .jlScreen()
+            .jlCoversStatusBar()
             .toolbar(.hidden, for: .navigationBar)
             .paywall($paywall)
             .task {

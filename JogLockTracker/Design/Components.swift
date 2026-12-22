@@ -31,6 +31,16 @@ extension View {
             .scrollContentBackground(.hidden)
             .toolbarBackground(JL.paper, for: .navigationBar)
     }
+
+    /// For a scrolling screen without a navigation bar: paper behind the
+    /// clock and the Dynamic Island, so what scrolls up doesn't show there.
+    func jlCoversStatusBar() -> some View {
+        self.overlay(alignment: .top) {
+            JL.paper
+                .ignoresSafeArea(edges: .top)
+                .frame(height: 0)
+        }
+    }
 }
 
 /// "LOCKED UNTIL YOU RUN": the small capitals over a group.

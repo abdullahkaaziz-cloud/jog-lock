@@ -53,6 +53,7 @@ struct TodayView: View {
                 .padding(.bottom, 24)
             }
             .jlScreen()
+            .jlCoversStatusBar()
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $editingPlan) {
                 PlanView(targetKm: $tracker.targetKm)

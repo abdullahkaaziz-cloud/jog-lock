@@ -181,7 +181,7 @@ struct PlanView: View {
                 if days.count <= RunPlan.mostRestDays {
                     draft.restDays = days
                 }
-            }), firstWeekday: draft.firstWeekday)
+            }), firstWeekday: Calendar.current.firstWeekday)
         }
     }
 
