@@ -70,6 +70,7 @@ struct LockTab: View {
                 .padding(.bottom, 24)
             }
             .jlScreen()
+            .jlCoversStatusBar()
             .toolbar(.hidden, for: .navigationBar)
             .familyActivityPicker(isPresented: $picking, selection: $draft)
             .familyActivityPicker(isPresented: $pickingRunOnly, selection: $runOnlyDraft)

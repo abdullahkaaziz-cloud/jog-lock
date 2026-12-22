@@ -34,13 +34,19 @@ public struct LockDay: Codable, Hashable, Comparable, Sendable, CustomStringConv
         self.day = day
     }
 
+    /// The day `date` falls on in `calendar`'s time zone. Always a Gregorian
+    /// year, month and day, whatever calendar the phone uses: weekdays and
+    /// day sums work on Gregorian dates, and a Hijri or Buddhist date read as
+    /// one landed on the wrong weekday.
     public init(_ date: Date, startHour: Int = 0, calendar: Calendar = .current) {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
         var moment = date
-        if calendar.component(.hour, from: date) < startHour,
-           let dayBefore = calendar.date(byAdding: .day, value: -1, to: date) {
+        if gregorian.component(.hour, from: date) < startHour,
+           let dayBefore = gregorian.date(byAdding: .day, value: -1, to: date) {
             moment = dayBefore
         }
-        let parts = calendar.dateComponents([.year, .month, .day], from: moment)
+        let parts = gregorian.dateComponents([.year, .month, .day], from: moment)
         self.init(year: parts.year ?? 0, month: parts.month ?? 0, day: parts.day ?? 0)
     }
 

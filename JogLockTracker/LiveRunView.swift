@@ -23,11 +23,18 @@ struct LiveRunView: View {
             let elapsed = tracker.startedAt.map { context.date.timeIntervalSince($0) } ?? 0
             VStack(spacing: 14) {
                 topRow(elapsed: elapsed)
-                notices
-                track(elapsed: elapsed)
-                    .frame(minHeight: 300, maxHeight: 470)
-                belowTrack(elapsed: elapsed)
-                Spacer(minLength: 0)
+                // The clock and Hold to finish never leave the screen: what's
+                // between them scrolls when it doesn't fit (a notice on an
+                // iPhone SE, or large text).
+                ViewThatFits(in: .vertical) {
+                    middle(elapsed: elapsed)
+                    ScrollView {
+                        middle(elapsed: elapsed)
+                            .padding(.top, 6)       // room for the finish pill
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 bottomBar
             }
             .padding(.horizontal, 20)
@@ -45,6 +52,15 @@ struct LiveRunView: View {
                     tracker.clearNiceTry()
                 }
             }
+        }
+    }
+
+    private func middle(elapsed: TimeInterval) -> some View {
+        VStack(spacing: 14) {
+            notices
+            track(elapsed: elapsed)
+                .frame(minHeight: 300, maxHeight: 470)
+            belowTrack(elapsed: elapsed)
         }
     }
 
@@ -466,8 +482,8 @@ struct HoldToFinishButton: View {
             .textCase(.uppercase)
             .foregroundStyle(JL.paper)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 16)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(alignment: .leading) {
                 GeometryReader { proxy in

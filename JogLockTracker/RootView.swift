@@ -42,31 +42,33 @@ struct RootView: View {
             }
         }
         .fullScreenCover(item: cover) { cover in
-            switch cover {
-            case .onboarding:
-                OnboardingView { onboarding = false }
-                    .environmentObject(lock)
-                    .environmentObject(tracker)
-            case .run:
-                LiveRunView()
-                    .environmentObject(tracker)
-                    .environmentObject(lock)
-            case .unlocked:
-                UnlockCelebrationView(selection: lock.selection, websites: lock.websites,
-                                      app: AppSettings.shared.nemesis, run: finishedRun,
-                                      until: dayEnd, onClose: closeFinishedRun)
-            case .summary:
-                if let run = finishedRun {
-                    RunSummaryView(run: run, onClose: closeFinishedRun)
+            Group {
+                switch cover {
+                case .onboarding:
+                    OnboardingView { onboarding = false }
                         .environmentObject(lock)
+                        .environmentObject(tracker)
+                case .run:
+                    LiveRunView()
+                        .environmentObject(tracker)
+                        .environmentObject(lock)
+                case .unlocked:
+                    UnlockCelebrationView(selection: lock.selection, websites: lock.websites,
+                                          app: AppSettings.shared.nemesis, run: finishedRun,
+                                          until: dayEnd, onClose: closeFinishedRun)
+                case .summary:
+                    if let run = finishedRun {
+                        RunSummaryView(run: run, onClose: closeFinishedRun)
+                            .environmentObject(lock)
+                    }
                 }
             }
+            // On whatever is in front: an alert raised behind a cover would
+            // take the cover down (first run, a run in progress), and the
+            // cover's binding wouldn't change to bring it back.
+            .modifier(LockProblemAlert(lock: lock, shown: true))
         }
-        .alert("App lock", isPresented: problemShown) {
-            Button("OK") { lock.problem = nil }
-        } message: {
-            Text(lock.problem ?? "")
-        }
+        .modifier(LockProblemAlert(lock: lock, shown: cover.wrappedValue == nil))
         .onChange(of: scenePhase, initial: true) { _, phase in
             lock.setActive(phase == .active)
             if phase == .active && !ScreenshotDemo.isOn {
@@ -122,8 +124,20 @@ struct RootView: View {
     }
 
     /// A lock action that failed, from any tab.
-    private var problemShown: Binding<Bool> {
-        Binding(get: { lock.problem != nil }, set: { if !$0 { lock.problem = nil } })
+}
+
+/// The app lock's problems, as an alert on the view in front.
+private struct LockProblemAlert: ViewModifier {
+    @ObservedObject var lock: AppLock
+    let shown: Bool
+
+    func body(content: Content) -> some View {
+        content.alert("App lock", isPresented: Binding(get: { shown && lock.problem != nil },
+                                                       set: { if !$0 { lock.problem = nil } })) {
+            Button("OK") { lock.problem = nil }
+        } message: {
+            Text(lock.problem ?? "")
+        }
     }
 }
 

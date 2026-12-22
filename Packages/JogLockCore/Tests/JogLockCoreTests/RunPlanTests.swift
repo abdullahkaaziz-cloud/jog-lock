@@ -37,6 +37,23 @@ struct RunPlanTests {
         #expect(LockDay(year: 2027, month: 1, day: 1).adding(days: -1) == LockDay(year: 2026, month: 12, day: 31))
     }
 
+    @Test("A day is Gregorian whatever calendar the phone uses")
+    func otherCalendars() {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = TimeZone(identifier: "Asia/Riyadh")!
+        let monday = gregorian.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 9))!
+        for id: Calendar.Identifier in [.islamicUmmAlQura, .buddhist, .japanese] {
+            var calendar = Calendar(identifier: id)
+            calendar.timeZone = gregorian.timeZone
+            let day = LockDay(monday, startHour: 4, calendar: calendar)
+            #expect(day == LockDay(year: 2026, month: 12, day: 21), "\(id)")
+            #expect(day.weekday == 2, "\(id)")
+            // Before 4:00 it's still the day before.
+            #expect(LockDay(monday.addingTimeInterval(-6 * 3600), startHour: 4, calendar: calendar)
+                    == LockDay(year: 2026, month: 12, day: 20), "\(id)")
+        }
+    }
+
     @Test("A rest day is open all day, and what's owed waits for the next run day")
     func restDays() throws {
         let rules = LockRules(dailyMeters: 2_000, plan: RunPlan(restDays: [1]))    // Sundays off

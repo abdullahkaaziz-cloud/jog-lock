@@ -72,6 +72,7 @@ struct RunListView: View {
             .padding(.bottom, 24)
         }
         .jlScreen()
+        .jlCoversStatusBar()
         .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $wrapping) { wrap in
             WrappedView(month: wrap.month, runs: runs)
