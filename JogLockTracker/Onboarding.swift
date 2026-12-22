@@ -190,16 +190,24 @@ struct OnboardingView: View {
     // Each page's copy scrolls when it doesn't fit (an iPhone SE, or large
     // text), so nothing is cut short with "…"; its button stays at the bottom.
 
-    /// The copy scrolls when it doesn't fit (an iPhone SE, or large text), so
-    /// the headline wraps instead of being cut to "No run,…"; Get started
-    /// stays at the bottom, always in reach.
+    /// The headline is always in view: the track shrinks to make room for the
+    /// copy (an iPhone SE), then goes (large text), and only then does the
+    /// copy scroll. Get started stays at the bottom, always in reach.
     private var welcome: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                welcomeCopy
+            ViewThatFits(in: .vertical) {
+                welcomeCopy(track: 230)
+                welcomeCopy(track: 200)
+                welcomeCopy(track: 170)
+                welcomeCopy(track: 140)
+                welcomeCopy(track: nil)
+                ScrollView {
+                    welcomeCopy(track: nil)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             Button("Get started") {
                 go(analytics.asks ? .usageData : afterUsageData)
             }
@@ -215,36 +223,22 @@ struct OnboardingView: View {
         }
     }
 
-    private var welcomeCopy: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    /// The welcome copy under a track `track` points high, or without one.
+    private func welcomeCopy(track: CGFloat?) -> some View {
+        // Everything round the track keeps its proportions as it shrinks.
+        let scale = (track ?? 140) / 230
+        return VStack(alignment: .leading, spacing: 0) {
             Text("JOG FOR IT")
                 .font(.jlHeading(16))
                 .tracking(5)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 30)
-            TrackView(progress: 0.72) {
-                Image(systemName: "figure.run")
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(JL.paper)
-                    .frame(width: 76, height: 76)
-                    .background(JL.ink, in: Circle())
+                .padding(.top, 30 * scale)
+            if let track {
+                welcomeTrack(height: track, scale: scale)
+                    .padding(.top, 50 * scale)
             }
-            .frame(height: 230)
-            .overlay(alignment: .top) {
-                HStack(spacing: 10) {
-                    tile("play.fill", 0x2A2622, angle: -4)
-                    tile("camera", 0x3A2A30, angle: 2)
-                    tile("text.alignleft", 0x2A3032, angle: -3)
-                }
-                .offset(y: -18)
-            }
-            .padding(.top, 50)
-            Text("No run,\nno scroll.")
-                .font(.jlDisplay(64))
-                .tracking(-2.6)
-                .minimumScaleFactor(0.6)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 50)
+            welcomeHeadline
+                .padding(.top, 50 * scale)
             Text("Pick the apps that eat your day. They stay locked until you've run your distance. Then they're yours.")
                 .font(.title3)
                 .foregroundStyle(JL.ink2)
@@ -253,14 +247,51 @@ struct OnboardingView: View {
         }
     }
 
+    /// The biggest size that keeps the headline on its two lines.
+    private var welcomeHeadline: some View {
+        ViewThatFits(in: .horizontal) {
+            welcomeHeadline(size: 64)
+            welcomeHeadline(size: 56)
+            welcomeHeadline(size: 48)
+            welcomeHeadline(size: 40)
+            welcomeHeadline(size: 32)
+        }
+    }
+
+    private func welcomeHeadline(size: CGFloat) -> some View {
+        Text("No run,\nno scroll.")
+            .font(.jlDisplay(size))
+            .tracking(-size * 0.04)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func welcomeTrack(height: CGFloat, scale: CGFloat) -> some View {
+        TrackView(progress: 0.72) {
+            Image(systemName: "figure.run")
+                .font(.system(size: 30 * scale, weight: .bold))
+                .foregroundStyle(JL.paper)
+                .frame(width: 76 * scale, height: 76 * scale)
+                .background(JL.ink, in: Circle())
+        }
+        .frame(height: height)
+        .overlay(alignment: .top) {
+            HStack(spacing: 10 * scale) {
+                tile("play.fill", 0x2A2622, angle: -4, scale: scale)
+                tile("camera", 0x3A2A30, angle: 2, scale: scale)
+                tile("text.alignleft", 0x2A3032, angle: -3, scale: scale)
+            }
+            .offset(y: -18 * scale)
+        }
+    }
+
     /// A made-up app icon for the welcome picture.
-    private func tile(_ symbol: String, _ color: UInt32, angle: Double) -> some View {
+    private func tile(_ symbol: String, _ color: UInt32, angle: Double, scale: CGFloat) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 22, weight: .semibold))
+            .font(.system(size: 22 * scale, weight: .semibold))
             .foregroundStyle(Color(hex: 0xD6CEBF))
-            .frame(width: 64, height: 64)
-            .background(Color(hex: color), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: JL.ink.opacity(0.3), radius: 10, y: 8)
+            .frame(width: 64 * scale, height: 64 * scale)
+            .background(Color(hex: color), in: RoundedRectangle(cornerRadius: 16 * scale, style: .continuous))
+            .shadow(color: JL.ink.opacity(0.3), radius: 10 * scale, y: 8 * scale)
             .rotationEffect(.degrees(angle))
     }
 
